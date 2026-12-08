@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Auth from './Auth.jsx';
+import Profile from './Profile.jsx';
 import { supabase } from './supabase.js';
 
 export default function App() {
@@ -9,6 +10,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('Home');
 
   const menu = [
+    { name: 'My Profile', icon: '👤' },
     { name: 'Home', icon: '🏠' },
     { name: 'Messages', icon: '💬' },
     { name: 'Friends', icon: '👥' },
@@ -94,7 +96,9 @@ export default function App() {
         </header>
 
         <section className="content">
-          {activeTab === 'Home' ? (
+         {activeTab === 'My Profile' ? (
+  <Profile />
+) : activeTab === 'Home' ? (
             <>
               <div className="welcome">
                 <h1>Welcome to CampusConnect 👋</h1>
