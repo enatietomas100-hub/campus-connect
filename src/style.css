@@ -1,0 +1,301 @@
+
+:root {
+  font-family: Inter, Arial, sans-serif;
+  color: #eaf0ff;
+  background: #0b1220;
+  font-synthesis: none;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: #0b1220;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+  width: 255px;
+  min-height: 100vh;
+  background: #111c30;
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #26334b;
+}
+
+.logo {
+  font-size: 23px;
+  margin-bottom: 42px;
+  color: #ffffff;
+}
+
+.logo span {
+  color: #5794ff;
+}
+
+.menu-title {
+  color: #8291a9;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  margin: 0 12px 15px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 9px;
+  color: #aab7cc;
+  background: transparent;
+  text-align: left;
+  transition: 0.2s;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  background: #203b68;
+  color: #ffffff;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  color: #aab7cc;
+  line-height: 2;
+  padding: 15px 8px;
+}
+
+/* MAIN CONTENT */
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar {
+  height: 85px;
+  padding: 18px 35px;
+  border-bottom: 1px solid #26334b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.topbar h3 {
+  font-size: 19px;
+}
+
+.topbar p,
+.welcome p {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.avatar {
+  background: #3479e8;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: bold;
+}
+
+.content {
+  padding: 35px;
+  max-width: 1250px;
+  margin: auto;
+}
+
+.welcome {
+  background: linear-gradient(120deg, #183c70, #182b50);
+  padding: 35px;
+  border-radius: 17px;
+  margin-bottom: 30px;
+}
+
+.welcome h1 {
+  font-size: clamp(22px, 4vw, 32px);
+}
+
+.welcome p {
+  max-width: 550px;
+  line-height: 1.7;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+  margin-bottom: 30px;
+}
+
+.stat-card {
+  padding: 24px 18px;
+  border-radius: 13px;
+  background: #142137;
+  border: 1px solid #263750;
+}
+
+.stat-card span {
+  font-size: 27px;
+}
+
+.stat-card h2 {
+  font-size: 16px;
+  margin: 15px 0 7px;
+}
+
+.stat-card p {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.welcome-card {
+  background: #142137;
+  border: 1px solid #263750;
+  padding: 28px;
+  border-radius: 15px;
+}
+
+.welcome-card h1,
+.welcome-card h2 {
+  margin-bottom: 12px;
+}
+
+.welcome-card p {
+  color: #94a3b8;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+
+.primary-btn {
+  padding: 12px 20px;
+  background: #3479e8;
+  color: white;
+  border: none;
+  border-radius: 8px;
+}
+
+.primary-btn:hover {
+  background: #2464ca;
+}
+
+/* MOBILE AND TABLET */
+
+@media (max-width: 900px) {
+  .sidebar {
+    width: 210px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .app {
+    display: block;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+    padding: 14px;
+    border-right: none;
+    border-bottom: 1px solid #26334b;
+  }
+
+  .logo {
+    margin: 0 0 15px;
+    font-size: 21px;
+  }
+
+  .menu-title {
+    display: none;
+  }
+
+  .sidebar nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 5px;
+  }
+
+  .nav-item {
+    width: auto;
+    flex-shrink: 0;
+    font-size: 12px;
+    padding: 10px;
+  }
+
+  .sidebar-footer {
+    display: none;
+  }
+
+  .topbar {
+    padding: 15px;
+    height: 70px;
+  }
+
+  .profile span {
+    display: none;
+  }
+
+  .content {
+    padding: 18px;
+  }
+
+  .welcome {
+    padding: 23px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 17px 12px;
+  }
+
+  .stat-card h2 {
+    font-size: 14px;
+  }
+
+  .welcome-card {
+    padding: 20px;
+  }
+}
