@@ -299,3 +299,90 @@ button {
     padding: 20px;
   }
 }
+
+/* CampusConnect Authentication */
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at top right, #164e83, transparent 45%),
+    #101827;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 36px;
+  border: 1px solid #293b55;
+  border-radius: 20px;
+  background: #172438;
+  color: #ffffff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.auth-card h1 {
+  color: #ffffff;
+  text-align: center;
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+.auth-card > p:first-of-type {
+  text-align: center;
+  color: #38bdf8;
+  margin-bottom: 30px;
+}
+
+.auth-card h2 {
+  font-size: 22px;
+  margin-bottom: 22px;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 15px;
+  border: 1px solid #344761;
+  border-radius: 10px;
+  background: #101827;
+  color: white;
+  font-size: 15px;
+}
+
+.auth-card input:focus {
+  outline: 2px solid #38bdf8;
+}
+
+.auth-card button {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: #1689e8;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.auth-card button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-card .switch-auth {
+  margin-top: 18px;
+  background: transparent;
+  color: #38bdf8;
+  font-size: 14px;
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 25px 20px;
+  }
+}
