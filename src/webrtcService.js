@@ -4,9 +4,6 @@ import {
   listenForCallSignals
 } from './callService.js';
 
-// Public STUN server for initial testing.
-// A TURN server will be needed for reliable connections
-// across many different networks.
 const ICE_SERVERS = {
   iceServers: [
     {
@@ -27,9 +24,18 @@ export async function createWebRTCConnection({
 
   let localStream = null;
   let channel = null;
+  let remoteDescriptionReady = false;
+  let pendingCandidates = [];
+  let closed = false;
 
   try {
-    // Ask the user for permission to use their devices.
+    // Get microphone and, for video calls, camera access.
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error(
+        'Microphone and camera access require a supported secure connection (HTTPS).'
+      );
+    }
+
     localStream = await navigator.mediaDevices.getUserMedia({
       audio: true,
       video: callType === 'video'
@@ -39,68 +45,139 @@ export async function createWebRTCConnection({
       peer.addTrack(track, localStream);
     });
 
-    // Receive the other student's audio/video.
+    // Receive the other student's media.
     peer.ontrack = event => {
+      if (closed) return;
+
+      let stream = event.streams[0];
+
+      if (!stream) {
+        stream = new MediaStream([event.track]);
+      }
+
       if (onRemoteStream) {
-        onRemoteStream(event.streams[0]);
+        onRemoteStream(stream);
       }
     };
 
-    // Send network connection candidates.
+    // Send ICE candidates to the other participant.
     peer.onicecandidate = async event => {
-      if (event.candidate) {
+      if (!event.candidate || closed) return;
+
+      try {
         await sendCallSignal(
           callId,
           receiverId,
           'ice_candidate',
           event.candidate.toJSON()
         );
+      } catch (error) {
+        console.error('Could not send ICE candidate:', error);
       }
     };
 
-    // Listen for the other student's signalling data.
-    channel = listenForCallSignals(
-      callId,
-      userId,
-      async signal => {
-        try {
-          if (signal.signal_type === 'offer') {
-            await peer.setRemoteDescription(signal.payload);
+    // Handle incoming signalling messages.
+    async function handleSignal(signal) {
+      if (closed) return;
 
-            const answer = await peer.createAnswer();
-            await peer.setLocalDescription(answer);
+      try {
+        if (signal.signal_type === 'offer') {
+          if (peer.signalingState !== 'stable') return;
 
-            await sendCallSignal(
-              callId,
-              receiverId,
-              'answer',
-              answer
-            );
-          }
+          await peer.setRemoteDescription(signal.payload);
+          remoteDescriptionReady = true;
 
-          if (signal.signal_type === 'answer') {
-            await peer.setRemoteDescription(signal.payload);
-          }
+          // Add candidates that arrived before the offer.
+          await processPendingCandidates();
 
-          if (signal.signal_type === 'ice_candidate') {
+          const answer = await peer.createAnswer();
+          await peer.setLocalDescription(answer);
+
+          await sendCallSignal(
+            callId,
+            receiverId,
+            'answer',
+            peer.localDescription.toJSON()
+          );
+        }
+
+        else if (signal.signal_type === 'answer') {
+          if (peer.signalingState !== 'have-local-offer') return;
+
+          await peer.setRemoteDescription(signal.payload);
+          remoteDescriptionReady = true;
+
+          await processPendingCandidates();
+        }
+
+        else if (signal.signal_type === 'ice_candidate') {
+          if (!remoteDescriptionReady) {
+            pendingCandidates.push(signal.payload);
+          } else {
             await peer.addIceCandidate(signal.payload);
           }
+        }
+
+      } catch (error) {
+        console.error('Signal processing error:', error);
+      }
+    }
+
+    // Process queued ICE candidates.
+    async function processPendingCandidates() {
+      const candidates = [...pendingCandidates];
+      pendingCandidates = [];
+
+      for (const candidate of candidates) {
+        try {
+          await peer.addIceCandidate(candidate);
         } catch (error) {
-          console.error('Signal processing error:', error);
+          console.error('Could not add ICE candidate:', error);
         }
       }
-    );
+    }
 
-    // The caller creates the first offer.
+    // Wait until Supabase confirms the signal listener is ready.
+    const subscriptionReady = new Promise((resolve, reject) => {
+      channel = listenForCallSignals(
+        callId,
+        userId,
+        handleSignal,
+        status => {
+          if (status === 'SUBSCRIBED') {
+            resolve();
+          }
+
+          if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT' ||
+            status === 'CLOSED'
+          ) {
+            reject(new Error(
+              'Could not connect to the call signalling service.'
+            ));
+          }
+        }
+      );
+    });
+
+    await subscriptionReady;
+
+    if (closed) {
+      throw new Error('Call connection was closed.');
+    }
+
+    // Only the caller creates the first offer.
     if (isCaller) {
       const offer = await peer.createOffer();
+
       await peer.setLocalDescription(offer);
 
       await sendCallSignal(
         callId,
         receiverId,
         'offer',
-        offer
+        peer.localDescription.toJSON()
       );
     }
 
@@ -109,25 +186,38 @@ export async function createWebRTCConnection({
       localStream,
 
       close() {
+        if (closed) return;
+
+        closed = true;
+
         if (channel) {
-          supabaseCleanup();
+          channel.unsubscribe();
+          channel = null;
         }
 
-        localStream?.getTracks().forEach(track => track.stop());
+        peer.ontrack = null;
+        peer.onicecandidate = null;
+
+        localStream?.getTracks().forEach(track => {
+          track.stop();
+        });
+
         peer.close();
       }
     };
 
-    function supabaseCleanup() {
-      channel.unsubscribe();
-    }
   } catch (error) {
-    localStream?.getTracks().forEach(track => track.stop());
-    peer.close();
+    closed = true;
 
     if (channel) {
       channel.unsubscribe();
     }
+
+    localStream?.getTracks().forEach(track => {
+      track.stop();
+    });
+
+    peer.close();
 
     throw error;
   }
