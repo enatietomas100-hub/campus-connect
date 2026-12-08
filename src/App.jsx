@@ -2,18 +2,19 @@
 import React, { useEffect, useState } from 'react';
 import Auth from './Auth.jsx';
 import Profile from './Profile.jsx';
+import StudentDirectory from './StudentDirectory.jsx';
 import { supabase } from './supabase.js';
-
 export default function App() {
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
   const [activeTab, setActiveTab] = useState('Home');
 
-  const menu = [
-    { name: 'My Profile', icon: '👤' },
+  const menu = [   
     { name: 'Home', icon: '🏠' },
     { name: 'Messages', icon: '💬' },
     { name: 'Friends', icon: '👥' },
+    { name: 'My Profile', icon: '👤' },
+    { name: 'Students', icon: '🎓' },
     { name: 'Study Groups', icon: '🎓' },
     { name: 'Photo Editor', icon: '🎨' },
     { name: 'Timetable', icon: '📅' },
@@ -96,8 +97,10 @@ export default function App() {
         </header>
 
         <section className="content">
-         {activeTab === 'My Profile' ? (
+       {activeTab === 'My Profile' ? (
   <Profile />
+) : activeTab === 'Students' ? (
+  <StudentDirectory />
 ) : activeTab === 'Home' ? (
             <>
               <div className="welcome">
