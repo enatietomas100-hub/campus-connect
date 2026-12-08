@@ -1,4 +1,5 @@
 
+
 import React, { useState } from 'react';
 import { supabase } from './supabase.js';
 
@@ -21,7 +22,9 @@ export default function Auth({ onLogin }) {
           email,
           password,
           options: {
-            data: { full_name: name }
+            data: { full_name: name },
+            emailRedirectTo:
+              'https://campus-connect-jade-six.vercel.app'
           }
         });
 
@@ -30,7 +33,9 @@ export default function Auth({ onLogin }) {
         if (data.session) {
           onLogin(data.session);
         } else {
-          setMessage('Registration successful! Check your email to confirm your account.');
+          setMessage(
+            'Registration successful! Check your email to confirm your account.'
+          );
         }
       } else {
         const { data, error } =
