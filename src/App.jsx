@@ -9,6 +9,7 @@ import Friends from './Friends.jsx';
 import PhotoSharing from './PhotoSharing.jsx';
 import PhotoEditor from './PhotoEditor.jsx';
 import Timetable from './Timetable.jsx';
+import Notes from './Notes.jsx';
 import { supabase } from './supabase.js';
 export default function App() {
   const [session, setSession] = useState(null);
@@ -118,6 +119,8 @@ export default function App() {
     <StudyGroups />
   ) : activeTab === 'Timetable' ? (
   <Timetable />
+  ) : activeTab === 'My Notes' ? (
+  <Notes />
   ) : activeTab === 'Home' ? (
     <>
       <div className="welcome">
