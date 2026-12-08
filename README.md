@@ -1,1 +1,1 @@
-CampusConnect – Cross-platform student communication, social networking and productivity application.
+Campus Connect – Cross-platform student communication, social networking and productivity application.
