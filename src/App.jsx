@@ -5,6 +5,7 @@ import Profile from './Profile.jsx';
 import StudentDirectory from './StudentDirectory.jsx';
 import Messages from './Messages.jsx';
 import StudyGroups from './StudyGroups.jsx';
+import Friends from './Friends.jsx';
 import { supabase } from './supabase.js';
 export default function App() {
   const [session, setSession] = useState(null);
@@ -99,17 +100,19 @@ export default function App() {
         </header>
 
         <section className="content">
-      {activeTab === 'My Profile' ? (
-  <Profile />
-) : activeTab === 'Students' ? (
-  <StudentDirectory />
-) : activeTab === 'Messages' ? (
-  <Messages />
-) : activeTab === 'Study Groups' ? (
-  <StudyGroups />
-) : activeTab === 'Home' ? (
-            <>
-              <div className="welcome">
+  {activeTab === 'My Profile' ? (
+    <Profile />
+  ) : activeTab === 'Friends' ? (
+    <Friends />
+  ) : activeTab === 'Students' ? (
+    <StudentDirectory />
+  ) : activeTab === 'Messages' ? (
+    <Messages />
+  ) : activeTab === 'Study Groups' ? (
+    <StudyGroups />
+  ) : activeTab === 'Home' ? (
+    <>
+      <div className="welcome">
                 <h1>Welcome to CampusConnect 👋</h1>
                 <p>
                   Connect with friends, share knowledge
