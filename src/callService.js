@@ -99,3 +99,31 @@ export function listenForCalls(userId, onCall) {
     )
     .subscribe();
 }
+
+// Listen for WebRTC signalling messages
+export function listenForCallSignals(
+  callId,
+  userId,
+  onSignal
+) {
+  return supabase
+    .channel('call-signals-' + callId + '-' + userId)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'cc_call_signals',
+        filter: 'call_id=eq.' + callId
+      },
+      payload => {
+        const signal = payload.new;
+
+        // Only process signals sent to this user
+        if (signal.receiver_id === userId) {
+          onSignal(signal);
+        }
+      }
+    )
+    .subscribe();
+}
