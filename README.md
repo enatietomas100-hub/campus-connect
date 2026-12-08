@@ -1,2 +1,1 @@
-# campus-connect
-CampusConnect - Student communication and productivity Android app
+CampusConnect – Cross-platform student communication, social networking and productivity application.
