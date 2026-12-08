@@ -20,6 +20,7 @@ export default function App() {
     { name: 'My Profile', icon: '👤' },
     { name: 'Students', icon: '🎓' },
     { name: 'Study Groups', icon: '🎓' },
+    { name: 'Photo Sharing', icon: '📸' },
     { name: 'Photo Editor', icon: '🎨' },
     { name: 'Timetable', icon: '📅' },
     { name: 'My Notes', icon: '📝' },
@@ -99,14 +100,13 @@ export default function App() {
             </button>
           </div>
         </header>
-
-        <section className="content">
+<section className="content">
   {activeTab === 'My Profile' ? (
     <Profile />
   ) : activeTab === 'Friends' ? (
     <Friends />
-      ) : activeTab === 'Photo Editor' ? (
-  <PhotoSharing />
+  ) : activeTab === 'Photo Sharing' ? (
+    <PhotoSharing />
   ) : activeTab === 'Students' ? (
     <StudentDirectory />
   ) : activeTab === 'Messages' ? (
@@ -116,7 +116,7 @@ export default function App() {
   ) : activeTab === 'Home' ? (
     <>
       <div className="welcome">
-                <h1>Welcome to CampusConnect 👋</h1>
+        <h1>Welcome to CampusConnect 👋</h1>
                 <p>
                   Connect with friends, share knowledge
                   and organize your university life.
