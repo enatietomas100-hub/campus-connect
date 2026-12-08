@@ -10,10 +10,12 @@ export default function CallRoom({
   const localVideo = useRef(null);
   const remoteVideo = useRef(null);
   const connection = useRef(null);
+  const endingRef = useRef(false);
 
   const [status, setStatus] = useState('Connecting...');
   const [error, setError] = useState('');
   const [ending, setEnding] = useState(false);
+  const [connected, setConnected] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -44,11 +46,12 @@ export default function CallRoom({
               setStatus('Tap the video area to enable playback.');
             });
 
+            setConnected(true);
             setStatus('Connected');
           }
         });
 
-        if (!active) {
+        if (!active || endingRef.current) {
           result.close();
           return;
         }
@@ -80,12 +83,19 @@ export default function CallRoom({
         connection.current = null;
       }
     };
-  }, [call.id, call.status, call.call_type, call.caller_id,
-      call.receiver_id, currentUserId]);
+  }, [
+    call.id,
+    call.status,
+    call.call_type,
+    call.caller_id,
+    call.receiver_id,
+    currentUserId
+  ]);
 
   async function endCall() {
-    if (ending) return;
+    if (endingRef.current) return;
 
+    endingRef.current = true;
     setEnding(true);
 
     if (connection.current) {
@@ -106,6 +116,7 @@ export default function CallRoom({
     } catch (err) {
       setError(err.message || 'Could not end the call.');
       setEnding(false);
+      endingRef.current = false;
     }
   }
 
@@ -124,30 +135,50 @@ export default function CallRoom({
         <p role="alert">{error}</p>
       )}
 
-      <div className="call-videos">
+      {call.call_type === 'video' ? (
+        <div className="call-videos">
 
-        <div>
-          <h3>Your device</h3>
+          <div>
+            <h3>Your camera</h3>
 
-          <video
-            ref={localVideo}
-            autoPlay
-            muted
-            playsInline
-          />
+            <video
+              ref={localVideo}
+              autoPlay
+              muted
+              playsInline
+            />
+          </div>
+
+          <div>
+            <h3>Other student</h3>
+
+            <video
+              ref={remoteVideo}
+              autoPlay
+              playsInline
+            />
+          </div>
+
         </div>
+      ) : (
+        <div className="audio-call-panel">
 
-        <div>
-          <h3>Other student</h3>
+          <h3>🎧 Audio conversation</h3>
 
-          <video
+          <p>
+            {connected
+              ? 'You are connected with the other student.'
+              : 'Waiting for the other student...'}
+          </p>
+
+          <audio
             ref={remoteVideo}
             autoPlay
             playsInline
           />
-        </div>
 
-      </div>
+        </div>
+      )}
 
       <button
         className="primary-btn"
