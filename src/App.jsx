@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Auth from './Auth.jsx';
 import Profile from './Profile.jsx';
 import StudentDirectory from './StudentDirectory.jsx';
+import Messages from './Messages.jsx';
 import { supabase } from './supabase.js';
 export default function App() {
   const [session, setSession] = useState(null);
@@ -101,6 +102,8 @@ export default function App() {
   <Profile />
 ) : activeTab === 'Students' ? (
   <StudentDirectory />
+) : activeTab === 'Messages' ? (
+  <Messages />
 ) : activeTab === 'Home' ? (
             <>
               <div className="welcome">
