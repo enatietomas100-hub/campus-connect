@@ -101,10 +101,12 @@ export function listenForCalls(userId, onCall) {
 }
 
 // Listen for WebRTC signalling messages
+
 export function listenForCallSignals(
   callId,
   userId,
-  onSignal
+  onSignal,
+  onStatus
 ) {
   return supabase
     .channel('call-signals-' + callId + '-' + userId)
@@ -119,11 +121,11 @@ export function listenForCallSignals(
       payload => {
         const signal = payload.new;
 
-        // Only process signals sent to this user
         if (signal.receiver_id === userId) {
           onSignal(signal);
         }
       }
     )
-    .subscribe();
+    .subscribe(onStatus);
 }
+
