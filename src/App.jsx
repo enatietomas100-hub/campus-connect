@@ -6,6 +6,7 @@ import StudentDirectory from './StudentDirectory.jsx';
 import Messages from './Messages.jsx';
 import StudyGroups from './StudyGroups.jsx';
 import Friends from './Friends.jsx';
+import PhotoSharing from './PhotoSharing.jsx';
 import { supabase } from './supabase.js';
 export default function App() {
   const [session, setSession] = useState(null);
@@ -104,6 +105,8 @@ export default function App() {
     <Profile />
   ) : activeTab === 'Friends' ? (
     <Friends />
+      ) : activeTab === 'Photo Editor' ? (
+  <PhotoSharing />
   ) : activeTab === 'Students' ? (
     <StudentDirectory />
   ) : activeTab === 'Messages' ? (
