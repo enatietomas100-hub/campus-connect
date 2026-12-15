@@ -1,13 +1,21 @@
 
-
 import React, { useState } from 'react';
 import { supabase } from './supabase.js';
 
-export default function Auth({ onLogin }) {
-  const [mode, setMode] = useState('signup');
+const APP_URL = 'https://campus-connect-jade-six.vercel.app';
+
+export default function Auth({
+  onLogin,
+  recoveryMode = false,
+  onRecoveryComplete = () => {}
+}) {
+  const [mode, setMode] = useState(
+    recoveryMode ? 'updatePassword' : 'signup'
+  );
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -23,8 +31,7 @@ export default function Auth({ onLogin }) {
           password,
           options: {
             data: { full_name: name },
-            emailRedirectTo:
-              'https://campus-connect-jade-six.vercel.app'
+            emailRedirectTo: APP_URL
           }
         });
 
@@ -37,7 +44,7 @@ export default function Auth({ onLogin }) {
             'Registration successful! Check your email to confirm your account.'
           );
         }
-      } else {
+      } else if (mode === 'login') {
         const { data, error } =
           await supabase.auth.signInWithPassword({
             email,
@@ -46,13 +53,56 @@ export default function Auth({ onLogin }) {
 
         if (error) throw error;
         onLogin(data.session);
+
+      } else if (mode === 'forgot') {
+        const { error } =
+          await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: APP_URL
+          });
+
+        if (error) throw error;
+
+        setMessage(
+          'If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.'
+        );
+        setMode('login');
+
+      } else if (mode === 'updatePassword') {
+        if (password !== confirmPassword) {
+          throw new Error('The passwords do not match.');
+        }
+
+        const { error } = await supabase.auth.updateUser({
+          password
+        });
+
+        if (error) throw error;
+
+        setMessage(
+          'Your password has been updated successfully.'
+        );
+        setPassword('');
+        setConfirmPassword('');
+        onRecoveryComplete();
       }
+
     } catch (error) {
-      setMessage(error.message);
+      setMessage(error.message || 'Something went wrong.');
     } finally {
       setLoading(false);
     }
   }
+
+  function changeMode(nextMode) {
+    setMode(nextMode);
+    setMessage('');
+    setPassword('');
+    setConfirmPassword('');
+  }
+
+  const isSignup = mode === 'signup';
+  const isForgot = mode === 'forgot';
+  const isUpdatingPassword = mode === 'updatePassword';
 
   return (
     <div className="auth-page">
@@ -61,57 +111,113 @@ export default function Auth({ onLogin }) {
         <p>Connect. Communicate. Learn.</p>
 
         <h2>
-          {mode === 'signup' ? 'Create your account' : 'Welcome back'}
+          {isSignup
+            ? 'Create your account'
+            : isForgot
+              ? 'Reset your password'
+              : isUpdatingPassword
+                ? 'Choose a new password'
+                : 'Welcome back'}
         </h2>
 
-        {mode === 'signup' && (
+        {isSignup && (
           <input
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="Full name"
+            autoComplete="name"
             required
           />
         )}
 
-        <input
-          type="email"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          placeholder="Email address"
-          required
-        />
+        {(isSignup || mode === 'login' || isForgot) && (
+          <input
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="Email address"
+            autoComplete="email"
+            required
+          />
+        )}
 
-        <input
-          type="password"
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          placeholder="Password (minimum 8 characters)"
-          minLength={8}
-          required
-        />
+        {!isForgot && (
+          <input
+            type="password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder={
+              isUpdatingPassword
+                ? 'New password (minimum 8 characters)'
+                : 'Password (minimum 8 characters)'
+            }
+            autoComplete={
+              isUpdatingPassword
+                ? 'new-password'
+                : isSignup
+                  ? 'new-password'
+                  : 'current-password'
+            }
+            minLength={8}
+            required
+          />
+        )}
+
+        {isUpdatingPassword && (
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={e => setConfirmPassword(e.target.value)}
+            placeholder="Confirm new password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+          />
+        )}
 
         <button type="submit" disabled={loading}>
           {loading
             ? 'Please wait...'
-            : mode === 'signup'
+            : isSignup
               ? 'Create Account'
-              : 'Sign In'}
+              : isForgot
+                ? 'Send Reset Link'
+                : isUpdatingPassword
+                  ? 'Update Password'
+                  : 'Sign In'}
         </button>
 
-        {message && <p role="status">{message}</p>}
+        {message && (
+          <p role="status" className="auth-message">
+            {message}
+          </p>
+        )}
 
-        <button
-          type="button"
-          className="switch-auth"
-          onClick={() => {
-            setMode(mode === 'signup' ? 'login' : 'signup');
-            setMessage('');
-          }}
-        >
-          {mode === 'signup'
-            ? 'Already registered? Sign in'
-            : 'New student? Create an account'}
-        </button>
+        {mode === 'login' && (
+          <button
+            type="button"
+            className="switch-auth"
+            onClick={() => changeMode('forgot')}
+          >
+            Forgot password?
+          </button>
+        )}
+
+        {!isUpdatingPassword && (
+          <button
+            type="button"
+            className="switch-auth"
+            onClick={() =>
+              changeMode(
+                mode === 'signup' ? 'login' : 'signup'
+              )
+            }
+          >
+            {isSignup
+              ? 'Already registered? Sign in'
+              : 'Back to sign in'}
+          </button>
+        )}
       </form>
     </div>
   );
