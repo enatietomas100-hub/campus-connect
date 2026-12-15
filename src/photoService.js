@@ -74,6 +74,24 @@ export async function getPosts() {
 
   if (error) throw error;
 
+  if (data.length === 0) return [];
+
+  const userIds = [...new Set(data.map(post => post.user_id))];
+
+  const { data: profiles, error: profileError } = await supabase
+    .from('cc_profiles')
+    .select('id, full_name, username')
+    .in('id', userIds);
+
+  if (profileError) throw profileError;
+
+  const profileMap = new Map(
+    profiles.map(profile => [
+      profile.id,
+      profile.full_name || profile.username || 'CampusConnect student'
+    ])
+  );
+
   return Promise.all(data.map(async post => {
     const { data: urlData, error: urlError } = await supabase.storage
       .from(BUCKET)
@@ -83,11 +101,11 @@ export async function getPosts() {
 
     return {
       ...post,
-      signedUrl: urlData.signedUrl
+      signedUrl: urlData.signedUrl,
+      authorName: profileMap.get(post.user_id) || 'CampusConnect student'
     };
   }));
 }
-
 export async function deletePost(post) {
   const { data: { user } } = await supabase.auth.getUser();
 
