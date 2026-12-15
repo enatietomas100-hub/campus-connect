@@ -12,12 +12,16 @@ import Timetable from './Timetable.jsx';
 import Notes from './Notes.jsx';
 import Calls from './Calls.jsx';
 import { supabase } from './supabase.js';
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
   const [activeTab, setActiveTab] = useState('Home');
+  const [passwordRecovery, setPasswordRecovery] = useState(
+    () => window.location.hash.includes('type=recovery')
+  );
 
-  const menu = [   
+  const menu = [
     { name: 'Home', icon: '🏠' },
     { name: 'Messages', icon: '💬' },
     { name: 'Friends', icon: '👥' },
@@ -33,15 +37,19 @@ export default function App() {
   ];
 
   useEffect(() => {
+    const { data: listener } =
+      supabase.auth.onAuthStateChange((event, newSession) => {
+        setSession(newSession);
+
+        if (event === 'PASSWORD_RECOVERY') {
+          setPasswordRecovery(true);
+        }
+      });
+
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setChecking(false);
     });
-
-    const { data: listener } =
-      supabase.auth.onAuthStateChange((_event, newSession) => {
-        setSession(newSession);
-      });
 
     return () => {
       listener.subscription.unsubscribe();
@@ -49,11 +57,21 @@ export default function App() {
   }, []);
 
   if (checking) {
-    return <div className="auth-page">Loading CampusConnect...</div>;
+    return (
+      <div className="auth-page">
+        Loading CampusConnect...
+      </div>
+    );
   }
 
-  if (!session) {
-    return <Auth onLogin={setSession} />;
+  if (!session || passwordRecovery) {
+    return (
+      <Auth
+        onLogin={setSession}
+        recoveryMode={passwordRecovery}
+        onRecoveryComplete={() => setPasswordRecovery(false)}
+      />
+    );
   }
 
   return (
@@ -97,37 +115,37 @@ export default function App() {
 
           <div className="profile">
             <span>{session.user.email}</span>
-            <button
-              onClick={() => supabase.auth.signOut()}
-            >
+            <button onClick={() => supabase.auth.signOut()}>
               Sign Out
             </button>
           </div>
         </header>
-<section className="content">
-  {activeTab === 'My Profile' ? (
-    <Profile />
-  ) : activeTab === 'Friends' ? (
-    <Friends />
-  ) : activeTab === 'Photo Sharing' ? (
-  <PhotoSharing />
-) : activeTab === 'Photo Editor' ? (
-  <PhotoEditor /> ): activeTab === 'Students' ? (
-    <StudentDirectory />
-  ) : activeTab === 'Messages' ? (
-    <Messages />
-  ) : activeTab === 'Study Groups' ? (
-    <StudyGroups />
-  ) : activeTab === 'Timetable' ? (
-  <Timetable />
-  ) : activeTab === 'My Notes' ? (
-  <Notes />
-  ) : activeTab === 'Calls' ? (
-  <Calls />
-  ) : activeTab === 'Home' ? (
-    <>
-      <div className="welcome">
-        <h1>Welcome to CampusConnect 👋</h1>
+
+        <section className="content">
+          {activeTab === 'My Profile' ? (
+            <Profile />
+          ) : activeTab === 'Friends' ? (
+            <Friends />
+          ) : activeTab === 'Photo Sharing' ? (
+            <PhotoSharing />
+          ) : activeTab === 'Photo Editor' ? (
+            <PhotoEditor />
+          ) : activeTab === 'Students' ? (
+            <StudentDirectory />
+          ) : activeTab === 'Messages' ? (
+            <Messages />
+          ) : activeTab === 'Study Groups' ? (
+            <StudyGroups />
+          ) : activeTab === 'Timetable' ? (
+            <Timetable />
+          ) : activeTab === 'My Notes' ? (
+            <Notes />
+          ) : activeTab === 'Calls' ? (
+            <Calls />
+          ) : activeTab === 'Home' ? (
+            <>
+              <div className="welcome">
+                <h1>Welcome to CampusConnect 👋</h1>
                 <p>
                   Connect with friends, share knowledge
                   and organize your university life.
