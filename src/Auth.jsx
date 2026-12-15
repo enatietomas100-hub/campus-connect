@@ -15,6 +15,8 @@ export default function Auth({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -141,39 +143,61 @@ export default function Auth({
           />
         )}
 
-        {!isForgot && (
-          <input
-            type="password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            placeholder={
-              isUpdatingPassword
-                ? 'New password (minimum 8 characters)'
-                : 'Password (minimum 8 characters)'
-            }
-            autoComplete={
-              isUpdatingPassword
-                ? 'new-password'
-                : isSignup
-                  ? 'new-password'
-                  : 'current-password'
-            }
-            minLength={8}
-            required
-          />
-        )}
+       {!isForgot && (
+  <div className="password-field">
+    <input
+      type={showPassword ? 'text' : 'password'}
+      value={password}
+      onChange={e => setPassword(e.target.value)}
+      placeholder={
+        isUpdatingPassword
+          ? 'New password (minimum 8 characters)'
+          : 'Password (minimum 8 characters)'
+      }
+      autoComplete={
+        isUpdatingPassword
+          ? 'new-password'
+          : isSignup
+            ? 'new-password'
+            : 'current-password'
+      }
+      minLength={8}
+      required
+    />
+
+    <button
+      type="button"
+      className="password-toggle"
+      onClick={() => setShowPassword(!showPassword)}
+      aria-label={showPassword ? 'Hide password' : 'Show password'}
+    >
+      {showPassword ? '🙈' : '👁️'}
+    </button>
+  </div>
+)}
 
         {isUpdatingPassword && (
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={e => setConfirmPassword(e.target.value)}
-            placeholder="Confirm new password"
-            autoComplete="new-password"
-            minLength={8}
-            required
-          />
-        )}
+  <div className="password-field">
+    <input
+      type={showConfirmPassword ? 'text' : 'password'}
+      value={confirmPassword}
+      onChange={e => setConfirmPassword(e.target.value)}
+      placeholder="Confirm new password"
+      autoComplete="new-password"
+      minLength={8}
+      required
+    />
+
+    <button
+      type="button"
+      className="password-toggle"
+      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+    >
+      {showConfirmPassword ? '🙈' : '👁️'}
+    </button>
+  </div>
+)}
 
         <button type="submit" disabled={loading}>
           {loading
