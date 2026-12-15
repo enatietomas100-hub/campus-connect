@@ -102,6 +102,7 @@ export default function PhotoSharing() {
       <div className="stats">
         {posts.map(post => (
           <div className="stat-card" key={post.id}>
+            <p><strong>Shared by:</strong> {post.authorName}</p>
             <img
               src={post.signedUrl}
               alt="Student shared photo"
