@@ -53,11 +53,14 @@ export default function Profile() {
         if (data.avatar_url.startsWith('http')) {
           setPreview(data.avatar_url);
         } else {
-          const { data: imageData } = await supabase.storage
-            .from('portfolio-media')
-            .createSignedUrl(data.avatar_url, 3600);
+          const { data: imageData, error: imageError } =
+            await supabase.storage
+              .from('portfolio-media')
+              .createSignedUrl(data.avatar_url, 3600);
 
-          if (imageData) setPreview(imageData.signedUrl);
+          if (!imageError && imageData) {
+            setPreview(imageData.signedUrl);
+          }
         }
       }
     }
@@ -81,7 +84,7 @@ export default function Profile() {
     let avatarUrl = profile.avatar_url;
 
     if (photo) {
-      const extension = photo.name.split('.').pop();
+      const extension = photo.name.split('.').pop().toLowerCase();
       const filePath = `profile/${user.id}.${extension}`;
 
       const { error: uploadError } = await supabase.storage
@@ -118,7 +121,9 @@ export default function Profile() {
           .from('portfolio-media')
           .createSignedUrl(avatarUrl, 3600);
 
-        if (imageData) setPreview(imageData.signedUrl);
+        if (imageData) {
+          setPreview(imageData.signedUrl);
+        }
       }
 
       setPhoto(null);
@@ -135,19 +140,31 @@ export default function Profile() {
       <h2>My Profile</h2>
 
       <form onSubmit={saveProfile}>
-        <div className="profile-photo-upload">
-          {preview ? (
-            <img src={preview} alt="Profile" className="profile-preview" />
-          ) : (
-            <div className="profile-placeholder">👤</div>
-          )}
 
-          <label>Choose profile photo</label>
+        <div className="profile-photo-upload">
+          <div className="profile-photo-preview">
+            {preview ? (
+              <img
+                src={preview}
+                alt="Profile"
+                className="profile-preview"
+              />
+            ) : (
+              <span className="profile-placeholder">👤</span>
+            )}
+          </div>
+
+          <label htmlFor="profile-photo">
+            Choose profile photo
+          </label>
+
           <input
+            id="profile-photo"
             type="file"
             accept="image/png,image/jpeg,image/webp"
             onChange={e => {
               const file = e.target.files?.[0];
+
               if (!file) return;
 
               if (!file.type.startsWith('image/')) {
@@ -215,6 +232,7 @@ export default function Profile() {
         <button type="submit" disabled={saving}>
           {saving ? 'Saving...' : 'Save Profile'}
         </button>
+
       </form>
 
       {message && <p role="status">{message}</p>}
