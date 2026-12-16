@@ -8,10 +8,14 @@ export default function Profile() {
     username: '',
     university: '',
     department: '',
-    bio: ''
+    bio: '',
+    avatar_url: ''
   });
 
+  const [photo, setPhoto] = useState(null);
+  const [preview, setPreview] = useState('');
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -41,8 +45,21 @@ export default function Profile() {
         username: data.username || '',
         university: data.university || '',
         department: data.department || '',
-        bio: data.bio || ''
+        bio: data.bio || '',
+        avatar_url: data.avatar_url || ''
       });
+
+      if (data.avatar_url) {
+        if (data.avatar_url.startsWith('http')) {
+          setPreview(data.avatar_url);
+        } else {
+          const { data: imageData } = await supabase.storage
+            .from('portfolio-media')
+            .createSignedUrl(data.avatar_url, 3600);
+
+          if (imageData) setPreview(imageData.signedUrl);
+        }
+      }
     }
 
     setLoading(false);
@@ -50,27 +67,65 @@ export default function Profile() {
 
   async function saveProfile(e) {
     e.preventDefault();
+    setSaving(true);
     setMessage('');
 
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
       setMessage('Please sign in first.');
+      setSaving(false);
       return;
+    }
+
+    let avatarUrl = profile.avatar_url;
+
+    if (photo) {
+      const extension = photo.name.split('.').pop();
+      const filePath = `profile/${user.id}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('portfolio-media')
+        .upload(filePath, photo, {
+          upsert: true,
+          contentType: photo.type
+        });
+
+      if (uploadError) {
+        setMessage('Photo upload failed: ' + uploadError.message);
+        setSaving(false);
+        return;
+      }
+
+      avatarUrl = filePath;
     }
 
     const { error } = await supabase
       .from('cc_profiles')
       .upsert({
         id: user.id,
-        ...profile
+        ...profile,
+        avatar_url: avatarUrl
       });
 
     if (error) {
       setMessage(error.message);
     } else {
-      setMessage('Profile saved successfully!');
+      setProfile({ ...profile, avatar_url: avatarUrl });
+
+      if (avatarUrl) {
+        const { data: imageData } = await supabase.storage
+          .from('portfolio-media')
+          .createSignedUrl(avatarUrl, 3600);
+
+        if (imageData) setPreview(imageData.signedUrl);
+      }
+
+      setPhoto(null);
+      setMessage('Profile and photo saved successfully!');
     }
+
+    setSaving(false);
   }
 
   if (loading) return <p>Loading profile...</p>;
@@ -80,6 +135,38 @@ export default function Profile() {
       <h2>My Profile</h2>
 
       <form onSubmit={saveProfile}>
+        <div className="profile-photo-upload">
+          {preview ? (
+            <img src={preview} alt="Profile" className="profile-preview" />
+          ) : (
+            <div className="profile-placeholder">👤</div>
+          )}
+
+          <label>Choose profile photo</label>
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={e => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+
+              if (!file.type.startsWith('image/')) {
+                setMessage('Please select an image.');
+                return;
+              }
+
+              if (file.size > 5 * 1024 * 1024) {
+                setMessage('Photo must be 5 MB or smaller.');
+                return;
+              }
+
+              setPhoto(file);
+              setPreview(URL.createObjectURL(file));
+              setMessage('');
+            }}
+          />
+        </div>
+
         <label>Full name</label>
         <input
           value={profile.full_name}
@@ -125,7 +212,9 @@ export default function Profile() {
           })}
         />
 
-        <button type="submit">Save Profile</button>
+        <button type="submit" disabled={saving}>
+          {saving ? 'Saving...' : 'Save Profile'}
+        </button>
       </form>
 
       {message && <p role="status">{message}</p>}
