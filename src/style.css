@@ -1013,4 +1013,67 @@ button {
     grid-template-columns: 1fr;
   }
 }
+.message-student-avatar {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e2e8f0;
+  border: 2px solid #e2e8f0;
+}
+.message-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #2563eb;
+  background: #dbeafe;
+}.message-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #e2e8f0;
+}
 
+.message-chat-header h2 {
+  margin: 0 0 5px;
+}
+
+.message-chat-header small {
+  color: #64748b;
+}
+
+.message-chat-avatar {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e2e8f0;
+}
+
+/* MESSAGE TEXT AND TIMESTAMP */
+
+.message-bubble {
+  min-width: 90px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+}
+
+.message-bubble p {
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.message-bubble small {
+  margin-top: 5px;
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.messages-list {
+  scroll-behavior: smooth;
+}
