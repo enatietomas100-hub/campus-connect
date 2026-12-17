@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { supabase } from './supabase.js';
 import {
   getMessages,
@@ -7,6 +7,7 @@ import {
 } from './messageService.js';
 
 export default function Messages() {
+  const messagesEndRef = useRef(null);
   const [user, setUser] = useState(null);
   const [students, setStudents] = useState([]);
   const [studentPhotos, setStudentPhotos] = useState({});
@@ -167,9 +168,27 @@ setStudentPhotos(photos);
 
       {selected && (
         <div className="welcome-card">
-          <h2>
-            Chat with {selected.full_name || selected.username || 'Student'}
-          </h2>
+       <div className="message-chat-header">
+  {studentPhotos[selected.id] ? (
+    <img
+      src={studentPhotos[selected.id]}
+      alt="Student profile"
+      className="message-chat-avatar"
+    />
+  ) : (
+    <span className="message-chat-avatar message-avatar-fallback">
+      {(selected.full_name || selected.username || 'S')
+        .charAt(0).toUpperCase()}
+    </span>
+  )}
+
+  <div>
+    <h2>
+      {selected.full_name || selected.username || 'Student'}
+    </h2>
+    <small>CampusConnect student</small>
+  </div>
+</div>
 
           <div className="messages-list">
             {messages.length === 0 ? (
