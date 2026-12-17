@@ -120,24 +120,26 @@ export default function Messages() {
         <p className="error-message">{error}</p>
       )}
 
-      <h3>Students</h3>
+     <h3>Students</h3>
 
-      {students.length === 0 && (
-        <p>No other students registered yet.</p>
-      )}
+{students.length === 0 && (
+  <p>No other students registered yet.</p>
+)}
 
-      <div className="stats">
-        {students.map(student => (
-          <button
-            key={student.id}
-            type="button"
-            className="stat-card"
-            onClick={() => setSelected(student)}
-          >
-            {student.full_name || student.username || 'Student'}
-          </button>
-        ))}
-      </div>
+<div className="messages-students">
+  {students.map(student => (
+    <button
+      key={student.id}
+      type="button"
+      className={`stat-card ${
+        selected?.id === student.id ? 'active' : ''
+      }`}
+      onClick={() => setSelected(student)}
+    >
+      {student.full_name || student.username || 'Student'}
+    </button>
+  ))}
+</div>
 
       {selected && (
         <div className="welcome-card">
