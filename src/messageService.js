@@ -18,7 +18,7 @@ export async function getMessages(otherUserId) {
 
   if (error) throw error;
 
-  return data;
+  return data || [];
 }
 
 export async function sendMessage(receiverId, messageText) {
@@ -28,30 +28,23 @@ export async function sendMessage(receiverId, messageText) {
   if (userError) throw userError;
   if (!user) throw new Error('Please sign in.');
 
+  if (receiverId === user.id) {
+    throw new Error('You cannot message yourself.');
+  }
+
   const text = messageText.trim();
 
-  if (!text) throw new Error('Message cannot be empty.');
+  if (!text) {
+    throw new Error('Message cannot be empty.');
+  }
 
   const { data, error } = await supabase
     .from('cc_messages')
     .insert({
       sender_id: user.id,
       receiver_id: receiverId,
-      message_text: text
+      message: text
     })
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  return data;
-}
-
-export async function markMessageAsRead(messageId) {
-  const { data, error } = await supabase
-    .from('cc_messages')
-    .update({ is_read: true })
-    .eq('id', messageId)
     .select()
     .single();
 
