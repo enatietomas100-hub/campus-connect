@@ -920,3 +920,56 @@ button {
   }
 }
 
+/* PRIVATE MESSAGE INPUT */
+
+.welcome-card form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.welcome-card form input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  outline: none;
+  font-size: 15px;
+  background: white;
+  color: #1f2937;
+}
+
+.welcome-card form input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.welcome-card form button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 12px;
+  background: #2563eb;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.welcome-card form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .welcome-card form {
+    gap: 7px;
+  }
+
+  .welcome-card form button {
+    padding: 0 14px;
+  }
+}
+
