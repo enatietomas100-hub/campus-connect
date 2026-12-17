@@ -3,8 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase.js';
 import {
   getMessages,
-  sendMessage,
-  markMessageAsRead
+  sendMessage
 } from './messageService.js';
 
 export default function Messages() {
@@ -14,34 +13,36 @@ export default function Messages() {
   const [messages, setMessages] = useState([]);
   const [messageText, setMessageText] = useState('');
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     async function loadStudents() {
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
+      try {
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
 
-      if (authError || !authData.user) {
-        setError('Please sign in again.');
-        setLoading(false);
-        return;
-      }
+        if (authError) throw authError;
+        if (!authData.user) {
+          throw new Error('Please sign in again.');
+        }
 
-      setUser(authData.user);
+        setUser(authData.user);
 
-      const { data, error } = await supabase
-        .from('cc_profiles')
-        .select('id, full_name, username')
-        .neq('id', authData.user.id)
-        .order('full_name');
+        const { data, error } = await supabase
+          .from('cc_profiles')
+          .select('id, full_name, username')
+          .neq('id', authData.user.id)
+          .order('full_name');
 
-      if (error) {
-        setError(error.message);
-      } else {
+        if (error) throw error;
+
         setStudents(data || []);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     }
 
     loadStudents();
@@ -56,18 +57,9 @@ export default function Messages() {
       try {
         const data = await getMessages(selected.id);
 
-        if (!active) return;
-
-        setMessages(data);
-
-        const unread = data.filter(
-          item =>
-            item.receiver_id === user.id &&
-            !item.is_read
-        );
-
-        for (const item of unread) {
-          await markMessageAsRead(item.id);
+        if (active) {
+          setMessages(data);
+          setError('');
         }
       } catch (err) {
         if (active) setError(err.message);
@@ -77,7 +69,7 @@ export default function Messages() {
     loadConversation();
 
     const channel = supabase
-      .channel('messages-' + selected.id)
+      .channel(`messages-${user.id}-${selected.id}`)
       .on(
         'postgres_changes',
         {
@@ -98,24 +90,35 @@ export default function Messages() {
   async function handleSend(event) {
     event.preventDefault();
 
-    if (!selected || !messageText.trim()) return;
+    if (!selected || !messageText.trim() || sending) return;
 
     try {
       setError('');
+      setSending(true);
+
       await sendMessage(selected.id, messageText);
       setMessageText('');
+
+      const data = await getMessages(selected.id);
+      setMessages(data);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSending(false);
     }
   }
 
-  if (loading) return <p>Loading messages...</p>;
+  if (loading) {
+    return <p>Loading messages...</p>;
+  }
 
   return (
     <div className="welcome-card">
       <h1>Private Messages 💬</h1>
 
-      {error && <p>{error}</p>}
+      {error && (
+        <p className="error-message">{error}</p>
+      )}
 
       <h3>Students</h3>
 
@@ -127,6 +130,7 @@ export default function Messages() {
         {students.map(student => (
           <button
             key={student.id}
+            type="button"
             className="stat-card"
             onClick={() => setSelected(student)}
           >
@@ -138,26 +142,35 @@ export default function Messages() {
       {selected && (
         <div className="welcome-card">
           <h2>
-            Chat with {selected.full_name || 'Student'}
+            Chat with {selected.full_name || selected.username || 'Student'}
           </h2>
 
-          <div>
-            {messages.map(item => (
-              <div key={item.id}>
-                <p>
-                  <strong>
-                    {item.sender_id === user.id ? 'You' : 'Student'}:
-                  </strong>{' '}
-                  {item.message_text}
-                </p>
-                <small>
-                  {new Date(item.created_at).toLocaleString()}
-                  {item.sender_id === user.id && item.is_read
-                    ? ' · Read'
-                    : ''}
-                </small>
-              </div>
-            ))}
+          <div className="messages-list">
+            {messages.length === 0 ? (
+              <p>No messages yet. Start the conversation!</p>
+            ) : (
+              messages.map(item => (
+                <div
+                  key={item.id}
+                  className={
+                    item.sender_id === user.id
+                      ? 'message-bubble own-message'
+                      : 'message-bubble received-message'
+                  }
+                >
+                  <p>
+                    <strong>
+                      {item.sender_id === user.id ? 'You' : 'Student'}:
+                    </strong>{' '}
+                    {item.message}
+                  </p>
+
+                  <small>
+                    {new Date(item.created_at).toLocaleString()}
+                  </small>
+                </div>
+              ))
+            )}
           </div>
 
           <form onSubmit={handleSend}>
@@ -165,10 +178,16 @@ export default function Messages() {
               value={messageText}
               onChange={event => setMessageText(event.target.value)}
               placeholder="Write a message..."
+              maxLength={2000}
+              disabled={sending}
             />
 
-            <button type="submit" className="primary-btn">
-              Send
+            <button
+              type="submit"
+              className="primary-btn"
+              disabled={sending || !messageText.trim()}
+            >
+              {sending ? 'Sending...' : 'Send'}
             </button>
           </form>
         </div>
