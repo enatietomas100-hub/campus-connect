@@ -13,7 +13,7 @@ export async function getFriends() {
 
   if (error) throw error;
 
-  return data;
+  return data || [];
 }
 
 export async function sendFriendRequest(receiverId) {
@@ -21,11 +21,16 @@ export async function sendFriendRequest(receiverId) {
 
   if (!user) throw new Error('Please sign in.');
 
+  if (receiverId === user.id) {
+    throw new Error('You cannot send a request to yourself.');
+  }
+
   const { data, error } = await supabase
     .from('cc_friends')
     .insert({
       requester_id: user.id,
-      receiver_id: receiverId
+      receiver_id: receiverId,
+      status: 'pending'
     })
     .select()
     .single();
@@ -36,7 +41,7 @@ export async function sendFriendRequest(receiverId) {
 }
 
 export async function respondToFriendRequest(requestId, status) {
-  if (!['accepted'].includes(status)) {
+  if (!['accepted', 'rejected'].includes(status)) {
     throw new Error('Invalid response.');
   }
 
