@@ -9,6 +9,7 @@ import {
 export default function Messages() {
   const [user, setUser] = useState(null);
   const [students, setStudents] = useState([]);
+  const [studentPhotos, setStudentPhotos] = useState({});
   const [selected, setSelected] = useState(null);
   const [messages, setMessages] = useState([]);
   const [messageText, setMessageText] = useState('');
@@ -31,20 +32,32 @@ export default function Messages() {
 
         const { data, error } = await supabase
           .from('cc_profiles')
-          .select('id, full_name, username')
+        .select('id, full_name, username, avatar_url')
           .neq('id', authData.user.id)
           .order('full_name');
 
         if (error) throw error;
+const studentList = data || [];
+setStudents(studentList);
 
-        setStudents(data || []);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
+const photos = {};
+
+await Promise.all(
+  studentList.map(async student => {
+    if (!student.avatar_url) return;
+
+    const { data: photoData, error: photoError } =
+      await supabase.storage
+        .from('portfolio-media')
+        .createSignedUrl(student.avatar_url, 3600);
+
+    if (!photoError && photoData) {
+      photos[student.id] = photoData.signedUrl;
     }
+  })
+);
 
+setStudentPhotos(photos);
     loadStudents();
   }, []);
 
@@ -136,7 +149,18 @@ export default function Messages() {
       }`}
       onClick={() => setSelected(student)}
     >
-      {student.full_name || student.username || 'Student'}
+  {studentPhotos[student.id] ? (
+  <img
+    src={studentPhotos[student.id]}
+    alt="Student profile"
+    className="message-student-avatar"
+  />
+) : (
+  <span className="message-student-avatar message-avatar-fallback">
+    {(student.full_name || student.username || 'S')
+      .charAt(0).toUpperCase()}
+  </span>
+)}
     </button>
   ))}
 </div>
