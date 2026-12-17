@@ -778,3 +778,79 @@ button {
     align-items: flex-start;
   }
 }
+
+/* PASSWORD INPUT AND EYE BUTTON */
+
+.auth-card .password-field {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0 0 14px;
+  box-sizing: border-box;
+}
+
+.auth-card .password-field input {
+  display: block;
+  width: 100%;
+  height: 50px;
+  box-sizing: border-box;
+  padding: 12px 48px 12px 14px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid #40516b;
+  background: #101c2e;
+  color: #ffffff;
+  font-size: 15px;
+}
+
+.auth-card .password-field .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  margin: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #ffffff;
+
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.auth-card .password-field .password-toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* OTHER AUTH INPUTS */
+
+.auth-card > .auth-input {
+  display: block;
+  width: 100%;
+  height: 50px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  border-radius: 10px;
+}
+
+/* MOBILE */
+
+@media (max-width: 480px) {
+  .auth-card .password-field input {
+    height: 48px;
+    font-size: 14px;
+  }
+}
+
