@@ -973,3 +973,44 @@ button {
   }
 }
 
+/* PRIVATE MESSAGE STUDENT LIST */
+
+.messages-students {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.messages-students .stat-card {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 65px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: white;
+  color: #1f2937;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.messages-students .stat-card:hover {
+  border-color: #2563eb;
+  transform: translateY(-2px);
+}
+
+.messages-students .stat-card.active {
+  border: 2px solid #2563eb;
+  background: #eff6ff;
+}
+
+@media (max-width: 480px) {
+  .messages-students {
+    grid-template-columns: 1fr;
+  }
+}
+
