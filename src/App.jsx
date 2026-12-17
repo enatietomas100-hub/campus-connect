@@ -202,29 +202,3 @@ export default function App() {
   );
 }
 
-
-
-.password-field {
-  position: relative;
-  width: 100%;
-}
-
-.password-field input {
-  width: 100%;
-  padding-right: 50px;
-  box-sizing: border-box;
-}
-
-.password-toggle {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 18px;
-  padding: 5px;
-  width: auto;
-  color: inherit;
-}
