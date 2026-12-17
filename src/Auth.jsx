@@ -12,12 +12,15 @@ export default function Auth({
   const [mode, setMode] = useState(
     recoveryMode ? 'updatePassword' : 'signup'
   );
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState('');
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -46,6 +49,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
             'Registration successful! Check your email to confirm your account.'
           );
         }
+
       } else if (mode === 'login') {
         const { data, error } =
           await supabase.auth.signInWithPassword({
@@ -67,6 +71,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
         setMessage(
           'If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.'
         );
+
         setMode('login');
 
       } else if (mode === 'updatePassword') {
@@ -80,9 +85,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
         if (error) throw error;
 
-        setMessage(
-          'Your password has been updated successfully.'
-        );
+        setMessage('Your password has been updated successfully.');
         setPassword('');
         setConfirmPassword('');
         onRecoveryComplete();
@@ -100,6 +103,8 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     setMessage('');
     setPassword('');
     setConfirmPassword('');
+    setShowPassword(false);
+    setShowConfirmPassword(false);
   }
 
   const isSignup = mode === 'signup';
@@ -109,6 +114,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
+
         <h1>CampusConnect</h1>
         <p>Connect. Communicate. Learn.</p>
 
@@ -124,6 +130,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
         {isSignup && (
           <input
+            className="auth-input"
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="Full name"
@@ -134,6 +141,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
         {(isSignup || mode === 'login' || isForgot) && (
           <input
+            className="auth-input"
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
@@ -143,61 +151,63 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
           />
         )}
 
-       {!isForgot && (
-  <div className="password-field">
-    <input
-      type={showPassword ? 'text' : 'password'}
-      value={password}
-      onChange={e => setPassword(e.target.value)}
-      placeholder={
-        isUpdatingPassword
-          ? 'New password (minimum 8 characters)'
-          : 'Password (minimum 8 characters)'
-      }
-      autoComplete={
-        isUpdatingPassword
-          ? 'new-password'
-          : isSignup
-            ? 'new-password'
-            : 'current-password'
-      }
-      minLength={8}
-      required
-    />
+        {!isForgot && (
+          <div className="password-field">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder={
+                isUpdatingPassword
+                  ? 'New password (minimum 8 characters)'
+                  : 'Password (minimum 8 characters)'
+              }
+              autoComplete={
+                isUpdatingPassword || isSignup
+                  ? 'new-password'
+                  : 'current-password'
+              }
+              minLength={8}
+              required
+            />
 
-    <button
-      type="button"
-      className="password-toggle"
-      onClick={() => setShowPassword(!showPassword)}
-      aria-label={showPassword ? 'Hide password' : 'Show password'}
-    >
-      {showPassword ? '🙈' : '👁️'}
-    </button>
-  </div>
-)}
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? '🙈' : '👁️'}
+            </button>
+          </div>
+        )}
 
         {isUpdatingPassword && (
-  <div className="password-field">
-    <input
-      type={showConfirmPassword ? 'text' : 'password'}
-      value={confirmPassword}
-      onChange={e => setConfirmPassword(e.target.value)}
-      placeholder="Confirm new password"
-      autoComplete="new-password"
-      minLength={8}
-      required
-    />
+          <div className="password-field">
+            <input
+              type={showConfirmPassword ? 'text' : 'password'}
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              placeholder="Confirm new password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
 
-    <button
-      type="button"
-      className="password-toggle"
-      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-    >
-      {showConfirmPassword ? '🙈' : '👁️'}
-    </button>
-  </div>
-)}
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() =>
+                setShowConfirmPassword(!showConfirmPassword)
+              }
+              aria-label={
+                showConfirmPassword ? 'Hide password' : 'Show password'
+              }
+            >
+              {showConfirmPassword ? '🙈' : '👁️'}
+            </button>
+          </div>
+        )}
 
         <button type="submit" disabled={loading}>
           {loading
@@ -232,9 +242,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
             type="button"
             className="switch-auth"
             onClick={() =>
-              changeMode(
-                mode === 'signup' ? 'login' : 'signup'
-              )
+              changeMode(isSignup ? 'login' : 'signup')
             }
           >
             {isSignup
@@ -242,6 +250,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
               : 'Back to sign in'}
           </button>
         )}
+
       </form>
     </div>
   );
