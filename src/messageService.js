@@ -43,8 +43,22 @@ export async function sendMessage(receiverId, messageText) {
     .insert({
       sender_id: user.id,
       receiver_id: receiverId,
-      message: text
+      message_text: text,
+      is_read: false
     })
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  return data;
+}
+
+export async function markMessageAsRead(messageId) {
+  const { data, error } = await supabase
+    .from('cc_messages')
+    .update({ is_read: true })
+    .eq('id', messageId)
     .select()
     .single();
 
