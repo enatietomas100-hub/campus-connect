@@ -1458,3 +1458,105 @@ button {
     width: 100%;
   }
 }
+
+/* Group chat attachments and reactions */
+
+.group-attachment-image {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+
+.group-attachment-video {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  max-height: 300px;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+
+.group-attachment-audio {
+  width: 100%;
+  max-width: 320px;
+  margin: 12px 0;
+}
+
+.group-file-link {
+  display: inline-block;
+  margin: 12px 0;
+  padding: 12px 15px;
+  border: 1px solid #405879;
+  border-radius: 9px;
+  color: #bfdbfe;
+  overflow-wrap: anywhere;
+}
+
+.group-attachment-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.group-attachment-toolbar button,
+.group-reaction {
+  padding: 9px 13px;
+  border: 1px solid #40516b;
+  border-radius: 9px;
+  background: #172840;
+  color: #eaf0ff;
+  cursor: pointer;
+}
+
+.group-attachment-toolbar button:hover,
+.group-reaction:hover {
+  background: #263e5d;
+}
+
+.group-attachment-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.recording-button {
+  border-color: #e05252 !important;
+  background: #542727 !important;
+}
+
+.group-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.group-reaction {
+  padding: 5px 9px;
+  font-size: 13px;
+}
+
+.group-reaction span {
+  margin-left: 5px;
+  font-size: 11px;
+}
+
+.group-reaction.reacted {
+  border-color: #4b91f0;
+  background: #244b79;
+}
+
+@media (max-width: 600px) {
+  .group-attachment-toolbar button {
+    flex: 1 1 auto;
+  }
+
+  .group-attachment-image,
+  .group-attachment-video {
+    max-width: 100%;
+  }
+}
+
