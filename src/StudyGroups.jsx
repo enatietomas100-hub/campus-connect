@@ -1,149 +1,98 @@
 
-import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase.js';
-import {
-  getStudyGroups,
-  createStudyGroup,
-  joinStudyGroup,
-  leaveStudyGroup
-} from './studyGroupService.js';
 
-export default function StudyGroups() {
-  const [groups, setGroups] = useState([]);
-  const [memberships, setMemberships] = useState([]);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('');
+export async function getStudyGroups() {
+  const { data, error } = await supabase
+    .from('cc_study_groups')
+    .select('*')
+    .order('created_at', { ascending: false });
 
-  async function loadGroups() {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
+  if (error) throw error;
+  return data;
+}
 
-      const groupData = await getStudyGroups();
+export async function createStudyGroup(name, description) {
+  const { data: { user }, error: userError } =
+    await supabase.auth.getUser();
 
-      const { data: memberData, error } = await supabase
-        .from('cc_group_members')
-        .select('group_id')
-        .eq('user_id', user.id);
+  if (userError) throw userError;
+  if (!user) throw new Error('Please sign in.');
 
-      if (error) throw error;
+  const { data, error } = await supabase
+    .from('cc_study_groups')
+    .insert({
+      name: name.trim(),
+      description: description.trim(),
+      created_by: user.id
+    })
+    .select()
+    .single();
 
-      setGroups(groupData);
-      setMemberships((memberData || []).map(item => item.group_id));
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  if (error) throw error;
+  return data;
+}
 
-  useEffect(() => {
-    loadGroups();
-  }, []);
+export async function joinStudyGroup(groupId) {
+  const { data: { user }, error: userError } =
+    await supabase.auth.getUser();
 
-  async function handleCreate(event) {
-    event.preventDefault();
+  if (userError) throw userError;
+  if (!user) throw new Error('Please sign in.');
 
-    try {
-      setMessage('');
-      if (!name.trim()) {
-        setMessage('Enter a group name.');
-        return;
-      }
+  const { error } = await supabase
+    .from('cc_group_members')
+    .insert({
+      group_id: groupId,
+      user_id: user.id
+    });
 
-      await createStudyGroup(name, description);
-      setName('');
-      setDescription('');
-      setMessage('Study group created successfully!');
-      await loadGroups();
-    } catch (error) {
-      setMessage(error.message);
-    }
-  }
+  if (error) throw error;
+}
 
-  async function handleJoin(groupId) {
-    try {
-      await joinStudyGroup(groupId);
-      setMessage('You joined the study group!');
-      await loadGroups();
-    } catch (error) {
-      setMessage(error.message);
-    }
-  }
+export async function leaveStudyGroup(groupId) {
+  const { data: { user }, error: userError } =
+    await supabase.auth.getUser();
 
-  async function handleLeave(groupId) {
-    try {
-      await leaveStudyGroup(groupId);
-      setMessage('You left the study group.');
-      await loadGroups();
-    } catch (error) {
-      setMessage(error.message);
-    }
-  }
+  if (userError) throw userError;
+  if (!user) throw new Error('Please sign in.');
 
-  if (loading) return <p>Loading study groups...</p>;
+  const { error } = await supabase
+    .from('cc_group_members')
+    .delete()
+    .eq('group_id', groupId)
+    .eq('user_id', user.id);
 
-  return (
-    <div className="welcome-card">
-      <h1>Study Groups 🎓</h1>
-      <p>Create a group and learn together.</p>
+  if (error) throw error;
+}
 
-      {message && <p>{message}</p>}
+export async function getGroupMessages(groupId) {
+  const { data, error } = await supabase
+    .from('cc_group_messages')
+    .select('*')
+    .eq('group_id', groupId)
+    .order('created_at', { ascending: true });
 
-      <form onSubmit={handleCreate}>
-        <h2>Create a Study Group</h2>
+  if (error) throw error;
+  return data;
+}
 
-        <input
-          value={name}
-          onChange={event => setName(event.target.value)}
-          placeholder="Group name"
-          maxLength={100}
-          required
-        />
+export async function sendGroupMessage(groupId, message) {
+  const { data: { user }, error: userError } =
+    await supabase.auth.getUser();
 
-        <textarea
-          value={description}
-          onChange={event => setDescription(event.target.value)}
-          placeholder="Group description"
-        />
+  if (userError) throw userError;
+  if (!user) throw new Error('Please sign in.');
 
-        <button type="submit" className="primary-btn">
-          Create Group
-        </button>
-      </form>
+  const { data, error } = await supabase
+    .from('cc_group_messages')
+    .insert({
+      group_id: groupId,
+      sender_id: user.id,
+      message: message.trim()
+    })
+    .select()
+    .single();
 
-      <h2>Available Groups</h2>
-
-      {groups.length === 0 && <p>No study groups yet.</p>}
-
-      <div className="stats">
-        {groups.map(group => {
-          const joined = memberships.includes(group.id);
-
-          return (
-            <div className="stat-card" key={group.id}>
-              <h2>{group.name}</h2>
-              <p>{group.description || 'No description'}</p>
-
-              {joined ? (
-                <button
-                  onClick={() => handleLeave(group.id)}
-                >
-                  Leave Group
-                </button>
-              ) : (
-                <button
-                  onClick={() => handleJoin(group.id)}
-                  className="primary-btn"
-                >
-                  Join Group
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
+  if (error) throw error;
+  return data;
 }
