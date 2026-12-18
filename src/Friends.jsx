@@ -165,8 +165,8 @@ export default function Friends() {
                   className="friend-reject"
                   disabled={busyId === request.id}
                   onClick={() => runAction(request.id, () =>
-                    respondToFriendRequest(request.id, 'rejected')
-                  )}
+  respondToFriendRequest(request.id, 'delete')
+)}
                 >
                   Reject
                 </button>
