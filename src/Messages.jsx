@@ -21,59 +21,61 @@ export default function Messages() {
   const [error, setError] = useState('');
 
   // LOAD STUDENTS
-  useEffect(() => {
-    async function loadStudents() {
-      try {
-        const { data: authData, error: authError } =
-          await supabase.auth.getUser();
+  
+useEffect(() => {
+  async function loadStudents() {
+    try {
+      const { data: authData, error: authError } =
+        await supabase.auth.getUser();
 
-        if (authError) throw authError;
+      if (authError) throw authError;
 
-        if (!authData.user) {
-          throw new Error('Please sign in again.');
-        }
-
-        setUser(authData.user);
-
-        const { data, error } = await supabase
-          .from('cc_profiles')
-          .select('id, full_name, username, avatar_url')
-          .neq('id', authData.user.id)
-          .order('full_name');
-
-        if (error) throw error;
-
-        const studentList = data || [];
-        setStudents(studentList);
-
-        const photos = {};
-
-        await Promise.all(
-          studentList.map(async student => {
-            if (!student.avatar_url) return;
-
-            const { data: photoData, error: photoError } =
-              await supabase.storage
-                .from('portfolio-media')
-                .createSignedUrl(student.avatar_url, 3600);
-
-            if (!photoError && photoData) {
-              photos[student.id] = photoData.signedUrl;
-            }
-          })
-        );
-
-        setStudentPhotos(photos);
-
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
+      if (!authData.user) {
+        throw new Error('Please sign in again.');
       }
-    }
 
-    loadStudents();
-  }, []);
+      setUser(authData.user);
+
+      const { data, error } = await supabase
+        .from('cc_profiles')
+        .select('id, full_name, username, avatar_url')
+        .neq('id', authData.user.id)
+        .order('full_name');
+
+      if (error) throw error;
+
+      const studentList = data || [];
+      setStudents(studentList);
+
+      const photos = {};
+
+      await Promise.all(
+        studentList.map(async student => {
+          if (!student.avatar_url) return;
+
+          const { data: photoData, error: photoError } =
+            await supabase.storage
+              .from('portfolio-media')
+              .createSignedUrl(student.avatar_url, 3600);
+
+          if (!photoError && photoData) {
+            photos[student.id] = photoData.signedUrl;
+          }
+        })
+      );
+
+      setStudentPhotos(photos);
+
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  loadStudents();
+}, []);
+
 
   // LOAD CONVERSATION
   useEffect(() => {
