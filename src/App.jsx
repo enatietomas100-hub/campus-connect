@@ -13,10 +13,19 @@ import Notes from './Notes.jsx';
 import Calls from './Calls.jsx';
 import { supabase } from './supabase.js';
 
+import {
+  enableNotificationSound,
+  requestNotificationPermission,
+  startMessageNotifications
+} from './notificationService.js';
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
   const [activeTab, setActiveTab] = useState('Home');
+  const [notificationStatus, setNotificationStatus] =
+    useState('Enable Notifications');
+
   const [passwordRecovery, setPasswordRecovery] = useState(
     () => window.location.hash.includes('type=recovery')
   );
@@ -55,6 +64,31 @@ export default function App() {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!session?.user?.id || passwordRecovery) return;
+
+    const stopNotifications = startMessageNotifications(
+      supabase,
+      session.user.id
+    );
+
+    return stopNotifications;
+  }, [session?.user?.id, passwordRecovery]);
+
+  async function activateNotifications() {
+    const soundReady = await enableNotificationSound();
+    const permissionGranted =
+      await requestNotificationPermission();
+
+    if (soundReady && permissionGranted) {
+      setNotificationStatus('🔔 Notifications Enabled');
+    } else if (soundReady) {
+      setNotificationStatus('🔔 Sound Enabled');
+    } else {
+      setNotificationStatus('Could not enable sound');
+    }
+  }
 
   if (checking) {
     return (
@@ -114,7 +148,12 @@ export default function App() {
           </div>
 
           <div className="profile">
+            <button onClick={activateNotifications}>
+              {notificationStatus}
+            </button>
+
             <span>{session.user.email}</span>
+
             <button onClick={() => supabase.auth.signOut()}>
               Sign Out
             </button>
@@ -201,4 +240,3 @@ export default function App() {
     </div>
   );
 }
-
