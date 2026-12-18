@@ -1077,3 +1077,73 @@ button {
 .messages-list {
   scroll-behavior: smooth;
 }
+/* ===== FRIENDS PAGE DESIGN ===== */
+
+.friend-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 650px;
+  padding: 14px;
+  margin: 12px 0;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: var(--card-bg, #ffffff);
+  border: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.friend-avatar {
+  width: 64px;
+  height: 64px;
+  min-width: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.friend-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.friend-info {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.friend-info h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+
+.friend-info p {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.friend-actions {
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .friend-card {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .friend-avatar {
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+  }
+
+  .friend-actions button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
