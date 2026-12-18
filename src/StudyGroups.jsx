@@ -12,7 +12,13 @@ import {
   sendGroupAttachment,
   getGroupAttachmentUrl,
   getGroupMessageReactions,
-  toggleGroupMessageReaction
+  toggleGroupMessageReaction,
+  editGroupMessage,
+  deleteGroupMessage,
+  hideGroupMessage,
+  hideMultipleGroupMessages,
+  clearGroupChat,
+  searchGroupMessages
 } from './studyGroupService.js';
 
 const EMOJIS = ['👍', '❤️', '😂', '👏', '🔥', '😮'];
@@ -29,6 +35,10 @@ export default function StudyGroups() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [messageText, setMessageText] = useState('');
+
+  const [replyTo, setReplyTo] = useState(null);
+  const [searchText, setSearchText] = useState('');
+  const [selectedMessageIds, setSelectedMessageIds] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -79,9 +89,13 @@ export default function StudyGroups() {
   }, []);
 
   async function prepareMessage(item) {
-    const prepared = { ...item, signedUrl: null, reactions: [] };
+    const prepared = {
+      ...item,
+      signedUrl: null,
+      reactions: []
+    };
 
-    if (item.media_url) {
+    if (item.media_url && !item.deleted_at) {
       prepared.signedUrl =
         await getGroupAttachmentUrl(item.media_url);
     }
@@ -111,6 +125,7 @@ export default function StudyGroups() {
         if (error) throw error;
 
         const profileMap = {};
+
         (studentProfiles || []).forEach(profile => {
           profileMap[profile.id] = profile;
         });
@@ -136,9 +151,11 @@ export default function StudyGroups() {
   useEffect(() => {
     if (!selectedGroup || !userId) return;
 
-    let active = true;
     setMessages([]);
     setProfiles({});
+    setSearchText('');
+    setSelectedMessageIds([]);
+    setReplyTo(null);
 
     loadDiscussion(selectedGroup.id);
 
@@ -147,46 +164,18 @@ export default function StudyGroups() {
       .on(
         'postgres_changes',
         {
-          event: 'INSERT',
+          event: '*',
           schema: 'public',
           table: 'cc_group_messages',
           filter: `group_id=eq.${selectedGroup.id}`
         },
-        async payload => {
-          try {
-            const item = await prepareMessage(payload.new);
-
-            const { data: profile } = await supabase
-              .from('cc_profiles')
-              .select('id, full_name, username')
-              .eq('id', item.sender_id)
-              .maybeSingle();
-
-            if (!active) return;
-
-            if (profile) {
-              setProfiles(current => ({
-                ...current,
-                [profile.id]: profile
-              }));
-            }
-
-            setMessages(current => {
-              if (current.some(message => message.id === item.id)) {
-                return current;
-              }
-
-              return [...current, item];
-            });
-          } catch (error) {
-            if (active) setNotice(error.message);
-          }
+        () => {
+          loadDiscussion(selectedGroup.id);
         }
       )
       .subscribe();
 
     return () => {
-      active = false;
       supabase.removeChannel(channel);
     };
   }, [selectedGroup, userId]);
@@ -206,6 +195,12 @@ export default function StudyGroups() {
       streamRef.current?.getTracks().forEach(track => track.stop());
     };
   }, []);
+
+  async function refreshGroupMessages() {
+    if (!selectedGroup) return;
+
+    await loadDiscussion(selectedGroup.id);
+  }
 
   async function handleCreate(event) {
     event.preventDefault();
@@ -266,9 +261,11 @@ export default function StudyGroups() {
 
     try {
       setSending(true);
+
       const sent = await sendGroupMessage(
         selectedGroup.id,
-        messageText
+        messageText,
+        replyTo?.id || null
       );
 
       const prepared = await prepareMessage(sent);
@@ -277,16 +274,133 @@ export default function StudyGroups() {
         if (current.some(item => item.id === sent.id)) {
           return current;
         }
+
         return [...current, prepared];
       });
 
       setMessageText('');
+      setReplyTo(null);
       setNotice('');
     } catch (error) {
       setNotice(error.message);
     } finally {
       setSending(false);
     }
+  }
+
+  async function handleEditGroupMessage(item) {
+    if (!item.message) {
+      setNotice('This message has no text to edit.');
+      return;
+    }
+
+    const nextText = window.prompt(
+      'Edit your message:',
+      item.message
+    );
+
+    if (nextText === null) return;
+
+    try {
+      await editGroupMessage(item.id, nextText);
+      await refreshGroupMessages();
+      setNotice('Message updated.');
+    } catch (error) {
+      setNotice(error.message);
+    }
+  }
+
+  async function handleDeleteGroupMessage(item) {
+    if (!window.confirm('Delete this message for everyone?')) return;
+
+    try {
+      await deleteGroupMessage(item.id);
+      await refreshGroupMessages();
+      setNotice('Message deleted for everyone.');
+    } catch (error) {
+      setNotice(error.message);
+    }
+  }
+
+  async function handleHideGroupMessage(item) {
+    try {
+      await hideGroupMessage(item.id);
+      await refreshGroupMessages();
+
+      setSelectedMessageIds(ids =>
+        ids.filter(id => id !== item.id)
+      );
+
+      setNotice('Message hidden for you.');
+    } catch (error) {
+      setNotice(error.message);
+    }
+  }
+
+  async function handleDeleteSelectedGroupMessages() {
+    if (!selectedMessageIds.length) return;
+
+    if (!window.confirm(
+      `Hide ${selectedMessageIds.length} selected messages for yourself?`
+    )) return;
+
+    try {
+      await hideMultipleGroupMessages(selectedMessageIds);
+      await refreshGroupMessages();
+
+      setSelectedMessageIds([]);
+      setNotice('Selected messages hidden.');
+    } catch (error) {
+      setNotice(error.message);
+    }
+  }
+
+  async function handleClearGroupChat() {
+    if (!selectedGroup) return;
+
+    if (!window.confirm(
+      'Clear this group chat for yourself? Other members will still see their messages.'
+    )) return;
+
+    try {
+      await clearGroupChat(selectedGroup.id);
+      await refreshGroupMessages();
+
+      setSelectedMessageIds([]);
+      setReplyTo(null);
+      setNotice('Group chat cleared for you.');
+    } catch (error) {
+      setNotice(error.message);
+    }
+  }
+
+  async function handleSearchGroupMessages(value) {
+    setSearchText(value);
+
+    if (!selectedGroup) return;
+
+    try {
+      const results = await searchGroupMessages(
+        selectedGroup.id,
+        value
+      );
+
+      const prepared = await Promise.all(
+        results.map(prepareMessage)
+      );
+
+      setMessages(prepared);
+    } catch (error) {
+      setNotice(error.message);
+    }
+  }
+
+  function toggleGroupMessageSelection(id) {
+    setSelectedMessageIds(current =>
+      current.includes(id)
+        ? current.filter(itemId => itemId !== id)
+        : [...current, id]
+    );
   }
 
   async function handleAttachment(event, mediaType) {
@@ -311,6 +425,7 @@ export default function StudyGroups() {
         if (current.some(item => item.id === sent.id)) {
           return current;
         }
+
         return [...current, prepared];
       });
 
@@ -326,7 +441,9 @@ export default function StudyGroups() {
     try {
       if (!navigator.mediaDevices?.getUserMedia ||
           !window.MediaRecorder) {
-        throw new Error('Voice recording is not supported in this browser.');
+        throw new Error(
+          'Voice recording is not supported in this browser.'
+        );
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -402,6 +519,7 @@ export default function StudyGroups() {
       );
 
       const prepared = await prepareMessage(sent);
+
       setMessages(current => [...current, prepared]);
       setNotice('Voice message sent!');
     } catch (error) {
@@ -438,13 +556,14 @@ export default function StudyGroups() {
 
   function getStudentName(senderId) {
     const profile = profiles[senderId];
+
     return profile?.full_name ||
       profile?.username ||
       'Student';
   }
 
   function renderAttachment(item) {
-    if (!item.signedUrl) return null;
+    if (!item.signedUrl || item.deleted_at) return null;
 
     if (item.media_type === 'image') {
       return (
@@ -603,24 +722,68 @@ export default function StudyGroups() {
             </button>
           </div>
 
+          <div className="message-management-toolbar">
+            <input
+              value={searchText}
+              onChange={event =>
+                handleSearchGroupMessages(event.target.value)
+              }
+              placeholder="Search group messages..."
+              aria-label="Search group messages"
+            />
+
+            <button
+              type="button"
+              onClick={handleClearGroupChat}
+            >
+              Clear chat
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDeleteSelectedGroupMessages}
+              disabled={!selectedMessageIds.length}
+            >
+              Delete selected ({selectedMessageIds.length})
+            </button>
+          </div>
+
           <div className="group-messages">
             {messagesLoading && <p>Loading messages...</p>}
 
             {!messagesLoading && messages.length === 0 && (
               <p className="study-empty">
-                No messages yet. Start the discussion!
+                No messages found. Start the discussion!
               </p>
             )}
 
             {messages.map(item => {
               const own = item.sender_id === userId;
               const profile = profiles[item.sender_id];
+              const deleted = Boolean(item.deleted_at);
+
+              const reply = item.reply_to_id
+                ? messages.find(message =>
+                    String(message.id) === String(item.reply_to_id)
+                  )
+                : null;
 
               return (
                 <article
                   key={item.id}
                   className={`group-message ${own ? 'own-group-message' : ''}`}
                 >
+                  <label className="message-select-control">
+                    <input
+                      type="checkbox"
+                      checked={selectedMessageIds.includes(item.id)}
+                      onChange={() =>
+                        toggleGroupMessageSelection(item.id)
+                      }
+                    />
+                    Select
+                  </label>
+
                   <div className="group-message-author">
                     <span className="group-message-avatar">
                       {getStudentName(item.sender_id).charAt(0).toUpperCase()}
@@ -638,42 +801,103 @@ export default function StudyGroups() {
                     </div>
                   </div>
 
-                  {item.message && (
-                    <p className="group-message-text">{item.message}</p>
+                  {reply && !deleted && (
+                    <div className="message-reply-preview">
+                      Reply to: {reply.deleted_at
+                        ? 'Deleted message'
+                        : (reply.message || reply.file_name || 'Attachment')}
+                    </div>
                   )}
 
-                  {renderAttachment(item)}
+                  {deleted ? (
+                    <p className="group-message-text">
+                      This message was deleted.
+                    </p>
+                  ) : (
+                    <>
+                      {item.message && (
+                        <p className="group-message-text">
+                          {item.message}
+                          {item.edited_at && (
+                            <small> (edited)</small>
+                          )}
+                        </p>
+                      )}
+
+                      {renderAttachment(item)}
+                    </>
+                  )}
 
                   <time>
                     {new Date(item.created_at).toLocaleString()}
                   </time>
 
-                  <div className="group-reactions">
-                    {EMOJIS.map(emoji => {
-                      const matching = item.reactions.filter(
-                        reaction => reaction.emoji === emoji
-                      );
+                  {!deleted && (
+                    <>
+                      <div className="group-reactions">
+                        {EMOJIS.map(emoji => {
+                          const matching = item.reactions.filter(
+                            reaction => reaction.emoji === emoji
+                          );
 
-                      const reacted = matching.some(
-                        reaction => reaction.user_id === userId
-                      );
+                          const reacted = matching.some(
+                            reaction => reaction.user_id === userId
+                          );
 
-                      return (
+                          return (
+                            <button
+                              key={emoji}
+                              type="button"
+                              className={`group-reaction ${reacted ? 'reacted' : ''}`}
+                              onClick={() =>
+                                handleReaction(item.id, emoji)
+                              }
+                              title={`React with ${emoji}`}
+                            >
+                              {emoji}
+                              {matching.length > 0 && (
+                                <span>{matching.length}</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="message-actions">
                         <button
-                          key={emoji}
                           type="button"
-                          className={`group-reaction ${reacted ? 'reacted' : ''}`}
-                          onClick={() => handleReaction(item.id, emoji)}
-                          title={`React with ${emoji}`}
+                          onClick={() => setReplyTo(item)}
                         >
-                          {emoji}
-                          {matching.length > 0 && (
-                            <span>{matching.length}</span>
-                          )}
+                          Reply
                         </button>
-                      );
-                    })}
-                  </div>
+
+                        {own && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleEditGroupMessage(item)}
+                            >
+                              Edit
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteGroupMessage(item)}
+                            >
+                              Delete for everyone
+                            </button>
+                          </>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => handleHideGroupMessage(item)}
+                        >
+                          Delete for me
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </article>
               );
             })}
@@ -681,11 +905,26 @@ export default function StudyGroups() {
             <div ref={messagesEndRef} />
           </div>
 
+          {replyTo && (
+            <div className="message-replying-to">
+              Replying to: {replyTo.message || replyTo.file_name || 'Message'}
+
+              <button
+                type="button"
+                onClick={() => setReplyTo(null)}
+              >
+                Cancel reply
+              </button>
+            </div>
+          )}
+
           <form className="group-message-form" onSubmit={handleSend}>
             <textarea
               value={messageText}
               onChange={event => setMessageText(event.target.value)}
-              placeholder="Write a message..."
+              placeholder={
+                replyTo ? 'Write your reply...' : 'Write a message...'
+              }
               maxLength={2000}
               rows={2}
             />
