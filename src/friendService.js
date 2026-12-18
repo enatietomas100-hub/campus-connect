@@ -40,14 +40,26 @@ export async function sendFriendRequest(receiverId) {
   return data;
 }
 
+
 export async function respondToFriendRequest(requestId, status) {
-  if (!['accepted', 'rejected'].includes(status)) {
+  if (status === 'delete') {
+    const { error } = await supabase
+      .from('cc_friends')
+      .delete()
+      .eq('id', requestId);
+
+    if (error) throw error;
+
+    return true;
+  }
+
+  if (status !== 'accepted') {
     throw new Error('Invalid response.');
   }
 
   const { data, error } = await supabase
     .from('cc_friends')
-    .update({ status })
+    .update({ status: 'accepted' })
     .eq('id', requestId)
     .select()
     .single();
@@ -56,6 +68,7 @@ export async function respondToFriendRequest(requestId, status) {
 
   return data;
 }
+
 
 export async function removeFriend(friendshipId) {
   const { error } = await supabase
