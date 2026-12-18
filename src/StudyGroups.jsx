@@ -1,23 +1,40 @@
+
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase.js';
 import {
   getStudyGroups,
   createStudyGroup,
   joinStudyGroup,
-  leaveStudyGroup
+  leaveStudyGroup,
+  getGroupMessages,
+  sendGroupMessage
 } from './studyGroupService.js';
 
 export default function StudyGroups() {
   const [groups, setGroups] = useState([]);
   const [memberships, setMemberships] = useState([]);
+  const [userId, setUserId] = useState('');
+  const [selectedGroup, setSelectedGroup] = useState(null);
+
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [messageText, setMessageText] = useState('');
+  const [messages, setMessages] = useState([]);
+
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('');
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState('');
 
   async function loadGroups() {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user }, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError) throw userError;
+      if (!user) throw new Error('Please sign in.');
+
+      setUserId(user.id);
 
       const groupData = await getStudyGroups();
 
@@ -28,10 +45,12 @@ export default function StudyGroups() {
 
       if (error) throw error;
 
-      setGroups(groupData);
-      setMemberships((memberData || []).map(item => item.group_id));
+      setGroups(groupData || []);
+      setMemberships(
+        (memberData || []).map(item => item.group_id)
+      );
     } catch (error) {
-      setMessage(error.message);
+      setNotice(error.message);
     } finally {
       setLoading(false);
     }
@@ -41,43 +60,143 @@ export default function StudyGroups() {
     loadGroups();
   }, []);
 
+  useEffect(() => {
+    if (!selectedGroup || !userId) return;
+
+    let active = true;
+
+    async function loadMessages() {
+      setMessagesLoading(true);
+
+      try {
+        const data = await getGroupMessages(selectedGroup.id);
+
+        if (active) setMessages(data || []);
+      } catch (error) {
+        if (active) setNotice(error.message);
+      } finally {
+        if (active) setMessagesLoading(false);
+      }
+    }
+
+    loadMessages();
+
+    const channel = supabase
+      .channel(`group-messages-${selectedGroup.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'cc_group_messages',
+          filter: `group_id=eq.${selectedGroup.id}`
+        },
+        payload => {
+          setMessages(current => {
+            const exists = current.some(
+              item => item.id === payload.new.id
+            );
+
+            if (exists) return current;
+
+            return [...current, payload.new];
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [selectedGroup, userId]);
+
   async function handleCreate(event) {
     event.preventDefault();
 
     try {
-      setMessage('');
+      setNotice('');
+
       if (!name.trim()) {
-        setMessage('Enter a group name.');
+        setNotice('Enter a group name.');
         return;
       }
 
-      await createStudyGroup(name, description);
+      const group = await createStudyGroup(name, description);
+
+      // Automatically join the group you created.
+      await joinStudyGroup(group.id);
+
       setName('');
       setDescription('');
-      setMessage('Study group created successfully!');
+      setNotice('Study group created successfully!');
+
       await loadGroups();
+      setSelectedGroup(group);
     } catch (error) {
-      setMessage(error.message);
+      setNotice(error.message);
     }
   }
 
-  async function handleJoin(groupId) {
+  async function handleJoin(group) {
     try {
-      await joinStudyGroup(groupId);
-      setMessage('You joined the study group!');
+      setNotice('');
+
+      await joinStudyGroup(group.id);
       await loadGroups();
+
+      setSelectedGroup(group);
+      setNotice('You joined the study group!');
     } catch (error) {
-      setMessage(error.message);
+      setNotice(error.message);
     }
   }
 
   async function handleLeave(groupId) {
     try {
+      setNotice('');
+
       await leaveStudyGroup(groupId);
-      setMessage('You left the study group.');
+
+      if (selectedGroup?.id === groupId) {
+        setSelectedGroup(null);
+        setMessages([]);
+      }
+
       await loadGroups();
+      setNotice('You left the study group.');
     } catch (error) {
-      setMessage(error.message);
+      setNotice(error.message);
+    }
+  }
+
+  async function handleSend(event) {
+    event.preventDefault();
+
+    if (!messageText.trim() || !selectedGroup || sending) return;
+
+    try {
+      setSending(true);
+      setNotice('');
+
+      const sentMessage = await sendGroupMessage(
+        selectedGroup.id,
+        messageText
+      );
+
+      setMessages(current => {
+        const exists = current.some(
+          item => item.id === sentMessage.id
+        );
+
+        return exists ? current : [...current, sentMessage];
+      });
+
+      setMessageText('');
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setSending(false);
     }
   }
 
@@ -86,9 +205,9 @@ export default function StudyGroups() {
   return (
     <div className="welcome-card">
       <h1>Study Groups 🎓</h1>
-      <p>Create a group and learn together.</p>
+      <p>Create groups, join classmates, and discuss your studies.</p>
 
-      {message && <p>{message}</p>}
+      {notice && <p role="status">{notice}</p>}
 
       <form onSubmit={handleCreate}>
         <h2>Create a Study Group</h2>
@@ -119,6 +238,7 @@ export default function StudyGroups() {
       <div className="stats">
         {groups.map(group => {
           const joined = memberships.includes(group.id);
+          const selected = selectedGroup?.id === group.id;
 
           return (
             <div className="stat-card" key={group.id}>
@@ -126,15 +246,27 @@ export default function StudyGroups() {
               <p>{group.description || 'No description'}</p>
 
               {joined ? (
-                <button
-                  onClick={() => handleLeave(group.id)}
-                >
-                  Leave Group
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="primary-btn"
+                    onClick={() => setSelectedGroup(group)}
+                  >
+                    {selected ? 'Discussion Open' : 'Open Discussion'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleLeave(group.id)}
+                  >
+                    Leave Group
+                  </button>
+                </>
               ) : (
                 <button
-                  onClick={() => handleJoin(group.id)}
+                  type="button"
                   className="primary-btn"
+                  onClick={() => handleJoin(group)}
                 >
                   Join Group
                 </button>
@@ -143,6 +275,74 @@ export default function StudyGroups() {
           );
         })}
       </div>
+
+      {selectedGroup && (
+        <section className="group-discussion">
+          <h2>{selectedGroup.name} — Discussion</h2>
+
+          <div
+            className="group-messages"
+            style={{
+              maxHeight: '350px',
+              overflowY: 'auto',
+              padding: '12px',
+              border: '1px solid #ccc',
+              borderRadius: '10px',
+              marginBottom: '15px'
+            }}
+          >
+            {messagesLoading && <p>Loading messages...</p>}
+
+            {!messagesLoading && messages.length === 0 && (
+              <p>No messages yet. Start the discussion!</p>
+            )}
+
+            {messages.map(item => (
+              <div
+                key={item.id}
+                style={{
+                  padding: '10px',
+                  marginBottom: '10px',
+                  borderRadius: '8px',
+                  background: item.sender_id === userId
+                    ? 'rgba(40, 140, 90, 0.12)'
+                    : 'rgba(120, 120, 120, 0.12)'
+                }}
+              >
+                <strong>
+                  {item.sender_id === userId
+                    ? 'You'
+                    : `Student (${item.sender_id.slice(0, 8)})`}
+                </strong>
+
+                <p style={{ margin: '6px 0' }}>{item.message}</p>
+
+                <small>
+                  {new Date(item.created_at).toLocaleString()}
+                </small>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={handleSend}>
+            <textarea
+              value={messageText}
+              onChange={event => setMessageText(event.target.value)}
+              placeholder="Write a message to your group..."
+              maxLength={2000}
+              required
+            />
+
+            <button
+              type="submit"
+              className="primary-btn"
+              disabled={sending || !messageText.trim()}
+            >
+              {sending ? 'Sending...' : 'Send Message'}
+            </button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }
