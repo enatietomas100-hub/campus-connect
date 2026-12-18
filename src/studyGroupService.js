@@ -8,7 +8,6 @@ export async function getStudyGroups() {
     .order('created_at', { ascending: false });
 
   if (error) throw error;
-
   return data;
 }
 
@@ -30,7 +29,6 @@ export async function createStudyGroup(name, description) {
     .single();
 
   if (error) throw error;
-
   return data;
 }
 
@@ -65,4 +63,36 @@ export async function leaveStudyGroup(groupId) {
     .eq('user_id', user.id);
 
   if (error) throw error;
+}
+
+export async function getGroupMessages(groupId) {
+  const { data, error } = await supabase
+    .from('cc_group_messages')
+    .select('*')
+    .eq('group_id', groupId)
+    .order('created_at', { ascending: true });
+
+  if (error) throw error;
+  return data;
+}
+
+export async function sendGroupMessage(groupId, message) {
+  const { data: { user }, error: userError } =
+    await supabase.auth.getUser();
+
+  if (userError) throw userError;
+  if (!user) throw new Error('Please sign in.');
+
+  const { data, error } = await supabase
+    .from('cc_group_messages')
+    .insert({
+      group_id: groupId,
+      sender_id: user.id,
+      message: message.trim()
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
 }
