@@ -14,7 +14,7 @@ export default function Calls() {
   const [students, setStudents] = useState([]);
   const [calls, setCalls] = useState([]);
   const [activeCall, setActiveCall] = useState(null);
-
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -34,10 +34,8 @@ export default function Calls() {
         if (userError) throw userError;
 
         if (!user) {
-          if (mounted) {
-            setMessage('Please sign in first.');
-            setLoading(false);
-          }
+          setMessage('Please sign in first.');
+          setLoading(false);
           return;
         }
 
@@ -45,7 +43,6 @@ export default function Calls() {
 
         setCurrentUserId(user.id);
 
-        // Load other students
         const { data: profiles, error: profileError } =
           await supabase
             .from('cc_profiles')
@@ -56,10 +53,8 @@ export default function Calls() {
         if (profileError) throw profileError;
 
         if (!mounted) return;
-
         setStudents(profiles || []);
 
-        // Load recent calls
         const { data: callData, error: callError } =
           await supabase
             .from('cc_calls')
@@ -70,10 +65,8 @@ export default function Calls() {
         if (callError) throw callError;
 
         if (!mounted) return;
-
         setCalls(callData || []);
 
-        // Listen for incoming calls
         incomingChannel = listenForCalls(user.id, newCall => {
           if (!mounted) return;
 
@@ -85,7 +78,6 @@ export default function Calls() {
           setMessage('You have an incoming call!');
         });
 
-        // Listen for call status updates from either participant
         updateChannel = supabase
           .channel('call-updates-' + user.id)
           .on(
@@ -111,13 +103,9 @@ export default function Calls() {
           .subscribe();
 
       } catch (error) {
-        if (mounted) {
-          setMessage(error.message);
-        }
+        if (mounted) setMessage(error.message);
       } finally {
-        if (mounted) {
-          setLoading(false);
-        }
+        if (mounted) setLoading(false);
       }
     }
 
@@ -134,11 +122,7 @@ export default function Calls() {
         setMessage('Call accepted. Connecting...');
       }
 
-      if (
-        updatedCall.status === 'rejected' ||
-        updatedCall.status === 'ended' ||
-        updatedCall.status === 'missed'
-      ) {
+      if (['rejected', 'ended', 'missed'].includes(updatedCall.status)) {
         setActiveCall(previous =>
           previous?.id === updatedCall.id ? null : previous
         );
@@ -152,17 +136,11 @@ export default function Calls() {
     return () => {
       mounted = false;
 
-      if (incomingChannel) {
-        supabase.removeChannel(incomingChannel);
-      }
-
-      if (updateChannel) {
-        supabase.removeChannel(updateChannel);
-      }
+      if (incomingChannel) supabase.removeChannel(incomingChannel);
+      if (updateChannel) supabase.removeChannel(updateChannel);
     };
   }, []);
 
-  // Start a new audio or video call
   async function startCall(student, type) {
     try {
       setBusy(true);
@@ -177,10 +155,8 @@ export default function Calls() {
 
       setMessage(
         'Call invitation sent to ' +
-        (student.full_name || student.username || 'student') +
-        '.'
+        (student.full_name || student.username || 'student') + '.'
       );
-
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -188,7 +164,6 @@ export default function Calls() {
     }
   }
 
-  // Accept, reject, or end a call
   async function changeStatus(callId, status) {
     try {
       setBusy(true);
@@ -211,7 +186,6 @@ export default function Calls() {
           previous?.id === callId ? null : previous
         );
       }
-
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -219,133 +193,217 @@ export default function Calls() {
     }
   }
 
+  const filteredStudents = students.filter(student => {
+    const name = (
+      student.full_name || student.username || ''
+    ).toLowerCase();
+
+    return name.includes(search.toLowerCase());
+  });
+
+  function getStudentName(call) {
+    const otherId =
+      call.caller_id === currentUserId
+        ? call.receiver_id
+        : call.caller_id;
+
+    const student = students.find(item => item.id === otherId);
+
+    return student?.full_name || student?.username || 'CampusConnect student';
+  }
+
+  function getStatusClass(status) {
+    return 'call-status call-status-' + status;
+  }
+
   if (loading) {
-    return <p>Loading calls...</p>;
+    return <div className="calls-page">Loading calls...</div>;
   }
 
   return (
-    <div className="welcome-card">
+    <div className="calls-page">
 
-      <h2>📞 Voice & Video Calls</h2>
-      <p>Connect with other students.</p>
+      <header className="calls-header">
+        <div className="calls-header-icon">📞</div>
+        <div>
+          <h1>Voice & Video Calls</h1>
+          <p>Connect with other students instantly.</p>
+        </div>
+      </header>
 
       {message && (
-        <p role="status">{message}</p>
+        <div className="calls-notice" role="status">
+          {message}
+        </div>
       )}
 
-      {/* Active call room */}
       {activeCall && (
-        <CallRoom
-          call={activeCall}
-          currentUserId={currentUserId}
-          onEnd={() => changeStatus(activeCall.id, 'ended')}
-        />
+        <div className="calls-active-room">
+          <CallRoom
+            call={activeCall}
+            currentUserId={currentUserId}
+            onEnd={() => changeStatus(activeCall.id, 'ended')}
+          />
+        </div>
       )}
 
-      {/* Start a call */}
-      <h3>Start a call</h3>
+      <section className="calls-section">
 
-      {students.length === 0 ? (
-        <p>No other students are registered yet.</p>
-      ) : (
-        students.map(student => (
-          <div className="stat-card" key={student.id}>
-
-            <h3>
-              {student.full_name ||
-                student.username ||
-                'Student'}
-            </h3>
-
-            <button
-              disabled={busy}
-              onClick={() => startCall(student, 'audio')}
-            >
-              📞 Audio Call
-            </button>
-
-            <button
-              disabled={busy}
-              onClick={() => startCall(student, 'video')}
-            >
-              🎥 Video Call
-            </button>
-
+        <div className="calls-section-heading">
+          <div>
+            <h2>Start a Call</h2>
+            <p>Choose a student to contact.</p>
           </div>
-        ))
-      )}
+          <span>{students.length} students</span>
+        </div>
 
-      {/* Recent calls */}
-      <h3>Recent calls</h3>
+        <input
+          className="calls-search"
+          type="search"
+          placeholder="Search students..."
+          value={search}
+          onChange={event => setSearch(event.target.value)}
+        />
 
-      {calls.length === 0 ? (
-        <p>No calls yet.</p>
-      ) : (
-        calls.map(call => {
-          const isReceiver =
-            call.receiver_id === currentUserId;
+        {filteredStudents.length === 0 ? (
+          <div className="calls-empty">
+            No students found.
+          </div>
+        ) : (
+          <div className="calls-student-grid">
+            {filteredStudents.map(student => (
+              <article className="calls-student-card" key={student.id}>
 
-          const isCaller =
-            call.caller_id === currentUserId;
+                <div className="calls-student-avatar">
+                  {(student.full_name || student.username || 'S')
+                    .charAt(0).toUpperCase()}
+                </div>
 
-          return (
-            <div className="stat-card" key={call.id}>
+                <div className="calls-student-info">
+                  <h3>
+                    {student.full_name || student.username || 'Student'}
+                  </h3>
+                  <span>CampusConnect student</span>
+                </div>
 
-              <p>
-                Type: {call.call_type}
-              </p>
-
-              <p>
-                Status: {call.status}
-              </p>
-
-              <p>
-                {new Date(call.created_at).toLocaleString()}
-              </p>
-
-              {call.status === 'ringing' && isReceiver && (
-                <>
+                <div className="calls-student-actions">
                   <button
+                    className="calls-audio-button"
                     disabled={busy}
-                    onClick={() =>
-                      changeStatus(call.id, 'accepted')
-                    }
+                    onClick={() => startCall(student, 'audio')}
                   >
-                    Accept
+                    📞 Audio
                   </button>
 
                   <button
+                    className="calls-video-button"
                     disabled={busy}
-                    onClick={() =>
-                      changeStatus(call.id, 'rejected')
-                    }
+                    onClick={() => startCall(student, 'video')}
                   >
-                    Reject
+                    🎥 Video
                   </button>
-                </>
-              )}
+                </div>
 
-              {call.status === 'ringing' && isCaller && (
-                <p>Calling... Waiting for the other student.</p>
-              )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
-              {call.status === 'accepted' && (
-                <p>Call accepted.</p>
-              )}
+      <section className="calls-section">
 
-              {call.status === 'ended' && (
-                <p>Call ended.</p>
-              )}
+        <div className="calls-section-heading">
+          <div>
+            <h2>Recent Calls</h2>
+            <p>Your recent calling activity.</p>
+          </div>
+          <span>{calls.length} calls</span>
+        </div>
 
-              {call.status === 'rejected' && (
-                <p>Call rejected.</p>
-              )}
+        {calls.length === 0 ? (
+          <div className="calls-empty">
+            <div>📱</div>
+            <h3>No calls yet</h3>
+            <p>Your recent calls will appear here.</p>
+          </div>
+        ) : (
+          <div className="calls-history">
+            {calls.map(call => {
+              const isReceiver = call.receiver_id === currentUserId;
+              const isCaller = call.caller_id === currentUserId;
 
-            </div>
-          );
-        })
-      )}
+              return (
+                <article className="call-history-card" key={call.id}>
 
+                  <div className="call-history-icon">
+                    {call.call_type === 'video' ? '🎥' : '📞'}
+                  </div>
+
+                  <div className="call-history-info">
+
+                    <h3>{getStudentName(call)}</h3>
+
+                    <p>
+                      {call.call_type === 'video' ? 'Video call' : 'Audio call'}
+                      {' · '}
+                      {new Date(call.created_at).toLocaleString()}
+                    </p>
+
+                    <span className={getStatusClass(call.status)}>
+                      {call.status}
+                    </span>
+
+                    {call.status === 'ringing' && isCaller && (
+                      <p className="call-detail">
+                        Waiting for the other student...
+                      </p>
+                    )}
+
+                    {call.status === 'accepted' && (
+                      <p className="call-detail">Call accepted.</p>
+                    )}
+
+                    {call.status === 'ended' && (
+                      <p className="call-detail">Call ended.</p>
+                    )}
+
+                    {call.status === 'rejected' && (
+                      <p className="call-detail">Call rejected.</p>
+                    )}
+
+                    {call.status === 'missed' && (
+                      <p className="call-detail">Missed call.</p>
+                    )}
+
+                  </div>
+
+                  {call.status === 'ringing' && isReceiver && (
+                    <div className="call-history-actions">
+                      <button
+                        className="calls-accept-button"
+                        disabled={busy}
+                        onClick={() => changeStatus(call.id, 'accepted')}
+                      >
+                        Accept
+                      </button>
+
+                      <button
+                        className="calls-reject-button"
+                        disabled={busy}
+                        onClick={() => changeStatus(call.id, 'rejected')}
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  )}
+
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+      </section>
     </div>
   );
 }
