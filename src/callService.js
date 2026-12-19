@@ -26,9 +26,15 @@ export async function createCall(receiverId, callType = 'audio') {
   return data;
 }
 
-// Accept or reject a call
+// Accept, reject, cancel, or end a call
 export async function updateCallStatus(callId, status) {
-  const allowed = ['accepted', 'rejected', 'ended', 'missed'];
+  const allowed = [
+    'accepted',
+    'rejected',
+    'cancelled',
+    'ended',
+    'missed'
+  ];
 
   if (!allowed.includes(status)) {
     throw new Error('Invalid call status.');
@@ -46,6 +52,31 @@ export async function updateCallStatus(callId, status) {
 
   if (error) throw error;
   return data;
+}
+
+// Hide a call from the current student's history only
+export async function hideCallHistory(callId) {
+  const {
+    data: { user },
+    error: userError
+  } = await supabase.auth.getUser();
+
+  if (userError) throw userError;
+  if (!user) throw new Error('Please sign in first.');
+
+  const { error } = await supabase
+    .from('cc_hidden_calls')
+    .upsert(
+      {
+        user_id: user.id,
+        call_id: callId
+      },
+      {
+        onConflict: 'user_id,call_id'
+      }
+    );
+
+  if (error) throw error;
 }
 
 // Send a WebRTC signalling message
@@ -101,7 +132,6 @@ export function listenForCalls(userId, onCall) {
 }
 
 // Listen for WebRTC signalling messages
-
 export function listenForCallSignals(
   callId,
   userId,
@@ -128,4 +158,3 @@ export function listenForCallSignals(
     )
     .subscribe(onStatus);
 }
-
