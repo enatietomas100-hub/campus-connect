@@ -2552,3 +2552,394 @@ button {
   min-width: 75px;
 }
 
+/* =====================================
+   CAMPUSCONNECT - PROFESSIONAL TIMETABLE
+===================================== */
+
+.timetable-page {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 25px;
+  box-sizing: border-box;
+  color: #eaf0ff;
+}
+
+.timetable-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.timetable-header h1 {
+  margin: 0 0 8px;
+  font-size: 29px;
+}
+
+.timetable-header p,
+.timetable-section-heading p {
+  margin: 0;
+  color: #9fb0c7;
+  font-size: 14px;
+}
+
+.timetable-add-button {
+  padding: 13px 19px;
+  border: 0;
+  border-radius: 10px;
+  background: #2868df;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.timetable-add-button:hover {
+  background: #3479e8;
+}
+
+.timetable-message {
+  padding: 13px 16px;
+  margin-bottom: 20px;
+  border: 1px solid #315b91;
+  border-radius: 10px;
+  background: #172e4d;
+  color: #dbeafe;
+  overflow-wrap: anywhere;
+}
+
+.timetable-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.timetable-stat-card {
+  padding: 20px;
+  border: 1px solid #304563;
+  border-radius: 14px;
+  background: #101c30;
+}
+
+.timetable-stat-card span {
+  display: block;
+  margin-bottom: 10px;
+  color: #9fb0c7;
+  font-size: 13px;
+}
+
+.timetable-stat-card strong {
+  color: #60a5fa;
+  font-size: 27px;
+}
+
+.timetable-form-card,
+.timetable-schedule {
+  padding: 23px;
+  margin-bottom: 25px;
+  border: 1px solid #304563;
+  border-radius: 16px;
+  background: #101c30;
+}
+
+.timetable-form-heading h2,
+.timetable-section-heading h2 {
+  margin: 0 0 7px;
+  font-size: 21px;
+}
+
+.timetable-form-heading p {
+  margin: 0 0 22px;
+  color: #9fb0c7;
+  font-size: 13px;
+}
+
+.timetable-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.timetable-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.timetable-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.timetable-field label {
+  color: #dbeafe;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.timetable-field input,
+.timetable-field select,
+.timetable-field textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid #40516b;
+  border-radius: 9px;
+  outline: none;
+  background: #0b1628;
+  color: white;
+  font: inherit;
+  font-size: 14px;
+}
+
+.timetable-field textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.timetable-field input:focus,
+.timetable-field select:focus,
+.timetable-field textarea:focus {
+  border-color: #3479e8;
+  box-shadow: 0 0 0 3px rgba(52, 121, 232, 0.15);
+}
+
+.timetable-field input::placeholder,
+.timetable-field textarea::placeholder {
+  color: #8293aa;
+}
+
+.timetable-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.timetable-form-actions button {
+  min-width: 130px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #2868df;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.timetable-form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.timetable-form-actions .timetable-cancel-button {
+  border: 1px solid #52647d;
+  background: transparent;
+  color: #dbeafe;
+}
+
+.timetable-section-heading {
+  margin-bottom: 22px;
+}
+
+.timetable-days {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.timetable-day {
+  padding: 17px;
+  border: 1px solid #304563;
+  border-radius: 12px;
+  background: #0d192c;
+}
+
+.timetable-day-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.timetable-day-heading h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.timetable-day-heading span {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #1b3657;
+  color: #93c5fd;
+  font-size: 11px;
+}
+
+.timetable-no-classes {
+  padding: 13px;
+  border: 1px dashed #344963;
+  border-radius: 9px;
+  color: #8497b1;
+  font-size: 13px;
+}
+
+.timetable-class-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.timetable-class-card {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid #304563;
+  border-left: 4px solid #3479e8;
+  border-radius: 11px;
+  background: #14243b;
+}
+
+.timetable-class-time {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #60a5fa;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.timetable-class-time span {
+  color: #8497b1;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.timetable-class-details {
+  min-width: 0;
+}
+
+.timetable-class-details h4 {
+  margin: 0 0 7px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.timetable-course-code {
+  display: inline-block;
+  padding: 4px 9px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: #1b3657;
+  color: #93c5fd;
+  font-size: 11px;
+}
+
+.timetable-class-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #a9bdd7;
+  font-size: 12px;
+}
+
+.timetable-class-notes {
+  margin: 9px 0 0;
+  color: #94a3b8;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.timetable-class-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timetable-class-actions button {
+  min-width: 75px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 7px;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.timetable-edit-button {
+  background: #245ba7;
+}
+
+.timetable-edit-button:hover {
+  background: #3479e8;
+}
+
+.timetable-delete-button {
+  background: #572b35;
+  color: #fecaca;
+}
+
+.timetable-delete-button:hover {
+  background: #813b48;
+}
+
+@media (max-width: 700px) {
+  .timetable-page {
+    padding: 14px;
+  }
+
+  .timetable-header h1 {
+    font-size: 24px;
+  }
+
+  .timetable-add-button {
+    width: 100%;
+  }
+
+  .timetable-stats {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .timetable-stat-card {
+    padding: 15px;
+  }
+
+  .timetable-form-card,
+  .timetable-schedule {
+    padding: 15px;
+  }
+
+  .timetable-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .timetable-class-card {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .timetable-class-time {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .timetable-class-actions {
+    flex-direction: row;
+  }
+
+  .timetable-class-actions button {
+    flex: 1;
+  }
+}
+
