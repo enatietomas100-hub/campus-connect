@@ -6,7 +6,8 @@ import CallRoom from './CallRoom.jsx';
 import {
   createCall,
   updateCallStatus,
-  listenForCalls
+  listenForCalls,
+  hideCallHistory
 } from './callService.js';
 
 export default function Calls() {
@@ -32,15 +33,9 @@ export default function Calls() {
         } = await supabase.auth.getUser();
 
         if (userError) throw userError;
-
-        if (!user) {
-          setMessage('Please sign in first.');
-          setLoading(false);
-          return;
-        }
+        if (!user) throw new Error('Please sign in first.');
 
         if (!mounted) return;
-
         setCurrentUserId(user.id);
 
         const { data: profiles, error: profileError } =
@@ -52,20 +47,32 @@ export default function Calls() {
 
         if (profileError) throw profileError;
 
-        if (!mounted) return;
-        setStudents(profiles || []);
+        const { data: hidden, error: hiddenError } =
+          await supabase
+            .from('cc_hidden_calls')
+            .select('call_id')
+            .eq('user_id', user.id);
+
+        if (hiddenError) throw hiddenError;
+
+        const hiddenIds = new Set(
+          (hidden || []).map(item => item.call_id)
+        );
 
         const { data: callData, error: callError } =
           await supabase
             .from('cc_calls')
             .select('*')
             .order('created_at', { ascending: false })
-            .limit(30);
+            .limit(50);
 
         if (callError) throw callError;
-
         if (!mounted) return;
-        setCalls(callData || []);
+
+        setStudents(profiles || []);
+        setCalls(
+          (callData || []).filter(call => !hiddenIds.has(call.id))
+        );
 
         incomingChannel = listenForCalls(user.id, newCall => {
           if (!mounted) return;
@@ -122,12 +129,15 @@ export default function Calls() {
         setMessage('Call accepted. Connecting...');
       }
 
-      if (['rejected', 'ended', 'missed'].includes(updatedCall.status)) {
+      if (
+        ['rejected', 'ended', 'missed', 'cancelled']
+          .includes(updatedCall.status)
+      ) {
         setActiveCall(previous =>
           previous?.id === updatedCall.id ? null : previous
         );
 
-        setMessage('The call has ' + updatedCall.status + '.');
+        setMessage('The call has been ' + updatedCall.status + '.');
       }
     }
 
@@ -135,7 +145,6 @@ export default function Calls() {
 
     return () => {
       mounted = false;
-
       if (incomingChannel) supabase.removeChannel(incomingChannel);
       if (updateChannel) supabase.removeChannel(updateChannel);
     };
@@ -181,11 +190,32 @@ export default function Calls() {
         setMessage('Call accepted. Connecting...');
       }
 
-      if (status === 'ended' || status === 'rejected') {
+      if (['ended', 'rejected', 'cancelled'].includes(status)) {
         setActiveCall(previous =>
           previous?.id === callId ? null : previous
         );
+
+        setMessage('Call ' + status + '.');
       }
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteCall(callId) {
+    if (!window.confirm('Remove this call from your history?')) return;
+
+    try {
+      setBusy(true);
+      await hideCallHistory(callId);
+
+      setCalls(previous =>
+        previous.filter(call => call.id !== callId)
+      );
+
+      setMessage('Call removed from your history.');
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -209,7 +239,9 @@ export default function Calls() {
 
     const student = students.find(item => item.id === otherId);
 
-    return student?.full_name || student?.username || 'CampusConnect student';
+    return student?.full_name ||
+      student?.username ||
+      'CampusConnect student';
   }
 
   function getStatusClass(status) {
@@ -266,9 +298,7 @@ export default function Calls() {
         />
 
         {filteredStudents.length === 0 ? (
-          <div className="calls-empty">
-            No students found.
-          </div>
+          <div className="calls-empty">No students found.</div>
         ) : (
           <div className="calls-student-grid">
             {filteredStudents.map(student => (
@@ -315,7 +345,7 @@ export default function Calls() {
         <div className="calls-section-heading">
           <div>
             <h2>Recent Calls</h2>
-            <p>Your recent calling activity.</p>
+            <p>Manage your calling activity.</p>
           </div>
           <span>{calls.length} calls</span>
         </div>
@@ -331,6 +361,7 @@ export default function Calls() {
             {calls.map(call => {
               const isReceiver = call.receiver_id === currentUserId;
               const isCaller = call.caller_id === currentUserId;
+              const isRinging = call.status === 'ringing';
 
               return (
                 <article className="call-history-card" key={call.id}>
@@ -340,7 +371,6 @@ export default function Calls() {
                   </div>
 
                   <div className="call-history-info">
-
                     <h3>{getStudentName(call)}</h3>
 
                     <p>
@@ -353,7 +383,7 @@ export default function Calls() {
                       {call.status}
                     </span>
 
-                    {call.status === 'ringing' && isCaller && (
+                    {isRinging && isCaller && (
                       <p className="call-detail">
                         Waiting for the other student...
                       </p>
@@ -362,40 +392,49 @@ export default function Calls() {
                     {call.status === 'accepted' && (
                       <p className="call-detail">Call accepted.</p>
                     )}
-
-                    {call.status === 'ended' && (
-                      <p className="call-detail">Call ended.</p>
-                    )}
-
-                    {call.status === 'rejected' && (
-                      <p className="call-detail">Call rejected.</p>
-                    )}
-
-                    {call.status === 'missed' && (
-                      <p className="call-detail">Missed call.</p>
-                    )}
-
                   </div>
 
-                  {call.status === 'ringing' && isReceiver && (
-                    <div className="call-history-actions">
-                      <button
-                        className="calls-accept-button"
-                        disabled={busy}
-                        onClick={() => changeStatus(call.id, 'accepted')}
-                      >
-                        Accept
-                      </button>
+                  <div className="call-history-actions">
 
+                    {isRinging && isCaller && (
                       <button
-                        className="calls-reject-button"
+                        className="calls-cancel-button"
                         disabled={busy}
-                        onClick={() => changeStatus(call.id, 'rejected')}
+                        onClick={() => changeStatus(call.id, 'cancelled')}
                       >
-                        Reject
+                        Cancel
                       </button>
-                    </div>
-                  )}
+                    )}
+
+                    {isRinging && isReceiver && (
+                      <>
+                        <button
+                          className="calls-accept-button"
+                          disabled={busy}
+                          onClick={() => changeStatus(call.id, 'accepted')}
+                        >
+                          Accept
+                        </button>
+
+                        <button
+                          className="calls-reject-button"
+                          disabled={busy}
+                          onClick={() => changeStatus(call.id, 'rejected')}
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      className="calls-delete-button"
+                      disabled={busy}
+                      onClick={() => deleteCall(call.id)}
+                    >
+                      Delete
+                    </button>
+
+                  </div>
 
                 </article>
               );
