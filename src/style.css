@@ -2522,3 +2522,33 @@ button {
   }
 }
 
+/* CALL CANCEL AND DELETE BUTTONS */
+
+.calls-cancel-button {
+  background: #9a6420;
+  color: white;
+}
+
+.calls-cancel-button:hover {
+  background: #bd7c25;
+}
+
+.calls-delete-button {
+  background: #572b35;
+  color: #fecaca;
+}
+
+.calls-delete-button:hover {
+  background: #813b48;
+}
+
+.call-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.call-history-actions button {
+  min-width: 75px;
+}
+
