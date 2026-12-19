@@ -2156,3 +2156,369 @@ button {
   }
 }
 
+/* =====================================
+   CAMPUSCONNECT - PROFESSIONAL CALLS
+===================================== */
+
+.calls-page {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 25px;
+  box-sizing: border-box;
+  color: #eaf0ff;
+}
+
+.calls-header {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin-bottom: 28px;
+}
+
+.calls-header-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  background: #1d3c65;
+  font-size: 28px;
+}
+
+.calls-header h1 {
+  margin: 0 0 7px;
+  font-size: 28px;
+}
+
+.calls-header p,
+.calls-section-heading p {
+  margin: 0;
+  color: #9fb0c7;
+  font-size: 14px;
+}
+
+.calls-notice {
+  padding: 14px 17px;
+  margin-bottom: 22px;
+  border: 1px solid #315b91;
+  border-radius: 11px;
+  background: #172e4d;
+  color: #dbeafe;
+  overflow-wrap: anywhere;
+}
+
+.calls-section {
+  padding: 23px;
+  margin-bottom: 25px;
+  border: 1px solid #304563;
+  border-radius: 16px;
+  background: #101c30;
+}
+
+.calls-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.calls-section-heading h2 {
+  margin: 0 0 7px;
+  font-size: 20px;
+}
+
+.calls-section-heading > span {
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #1b3657;
+  color: #93c5fd;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.calls-search {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  margin-bottom: 18px;
+  border: 1px solid #40516b;
+  border-radius: 10px;
+  outline: none;
+  background: #0b1628;
+  color: white;
+  font: inherit;
+}
+
+.calls-search:focus {
+  border-color: #3479e8;
+  box-shadow: 0 0 0 3px rgba(52, 121, 232, 0.15);
+}
+
+.calls-search::placeholder {
+  color: #8293aa;
+}
+
+.calls-student-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 15px;
+}
+
+.calls-student-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #304563;
+  border-radius: 13px;
+  background: #14243b;
+}
+
+.calls-student-avatar {
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #28548b;
+  color: white;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.calls-student-info {
+  flex: 1;
+  min-width: 100px;
+}
+
+.calls-student-info h3 {
+  margin: 0 0 5px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.calls-student-info span {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.calls-student-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding-top: 8px;
+}
+
+.calls-student-actions button,
+.call-history-actions button {
+  flex: 1;
+  min-height: 39px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  color: white;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.calls-audio-button {
+  background: #236b55;
+}
+
+.calls-audio-button:hover {
+  background: #2b8769;
+}
+
+.calls-video-button {
+  background: #285fc0;
+}
+
+.calls-video-button:hover {
+  background: #3479e8;
+}
+
+.calls-student-actions button:disabled,
+.call-history-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.calls-history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.call-history-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  padding: 17px;
+  border: 1px solid #304563;
+  border-radius: 13px;
+  background: #14243b;
+}
+
+.call-history-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  background: #1e385b;
+  font-size: 21px;
+}
+
+.call-history-info {
+  flex: 1;
+  min-width: 150px;
+}
+
+.call-history-info h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.call-history-info > p {
+  margin: 0 0 9px;
+  color: #9fb0c7;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.call-history-info .call-detail {
+  margin-top: 9px;
+  margin-bottom: 0;
+}
+
+.call-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #34445c;
+  color: #dbeafe;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.call-status-ringing {
+  background: #59451c;
+  color: #fde68a;
+}
+
+.call-status-accepted {
+  background: #174b3b;
+  color: #86efac;
+}
+
+.call-status-ended {
+  background: #34445c;
+  color: #cbd5e1;
+}
+
+.call-status-rejected,
+.call-status-missed {
+  background: #542b32;
+  color: #fca5a5;
+}
+
+.call-history-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding-top: 5px;
+}
+
+.calls-accept-button {
+  background: #168354;
+}
+
+.calls-reject-button {
+  background: #a83d4b;
+}
+
+.calls-empty {
+  padding: 38px 15px;
+  border: 1px dashed #405879;
+  border-radius: 13px;
+  text-align: center;
+  color: #9fb0c7;
+}
+
+.calls-empty > div {
+  font-size: 35px;
+}
+
+.calls-empty h3 {
+  color: #eaf0ff;
+}
+
+.calls-active-room {
+  margin-bottom: 25px;
+}
+
+.calls-active-room > .welcome-card {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid #304563;
+  border-radius: 16px;
+  background: #101c30;
+  color: #eaf0ff;
+}
+
+.calls-active-room .primary-btn {
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 9px;
+  background: #c43d4d;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .calls-page {
+    padding: 14px;
+  }
+
+  .calls-header h1 {
+    font-size: 22px;
+  }
+
+  .calls-header-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 23px;
+  }
+
+  .calls-section {
+    padding: 15px;
+  }
+
+  .calls-student-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .call-history-card {
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .call-history-info {
+    min-width: 0;
+  }
+}
+
